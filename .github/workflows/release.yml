@@ -46,6 +46,12 @@ jobs:
         run: |
           set -euo pipefail
           node ts/scripts/verify-package.mjs "$RUNNER_TEMP/sdk.tgz"
+          status="$(bun ts/scripts/registry.ts "$RUNNER_TEMP/sdk.tgz")"
+          if [[ "$status" == present ]]; then
+            echo "The tested tarball is already on npm. Skipping publication."
+            exit 0
+          fi
+          test "$status" = absent
           tag=latest
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then tag=next; fi
           npm publish "$RUNNER_TEMP/sdk.tgz" --provenance --access public --tag "$tag"
