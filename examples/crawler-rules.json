@@ -1,0 +1,9 @@
+{
+  "requests": ["ClaudeBot", "Claude-User", "Claude-SearchBot", "GPTBot", "OAI-SearchBot", "Amazonbot", "ElevenlabsCrawler", "Googlebot"],
+  "rules": [
+    { "label": "Training crawlers", "block": ["ai-training"], "matches": ["ClaudeBot", "GPTBot", "Amazonbot", "ElevenlabsCrawler"] },
+    { "label": "ClaudeBot only", "block": ["claudebot"], "matches": ["ClaudeBot"] },
+    { "label": "GPTBot only", "block": ["gptbot"], "matches": ["GPTBot"] },
+    { "label": "Amazonbot and ElevenlabsCrawler", "block": ["amazonbot", "elevenlabscrawler"], "matches": ["Amazonbot", "ElevenlabsCrawler"] }
+  ]
+}

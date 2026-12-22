@@ -1,0 +1,29 @@
+[package]
+name = "underhook-proxy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Single-binary Rust HTTP reverse proxy embedding underhook-core and underhook-gateway for origin-side bot defense."
+
+[dependencies]
+axum = "0.8"
+bytes = "1"
+flate2 = "1"
+futures-util = "0.3"
+http = "1"
+http-body = "1"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync", "time", "net"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+underhook-core = { path = "../underhook-core" }
+underhook-gateway = { path = "../underhook-gateway" }
+url = "2"
+
+[dev-dependencies]
+base64 = { workspace = true }
+ed25519-dalek = { workspace = true, features = ["fast"] }

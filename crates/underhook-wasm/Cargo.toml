@@ -1,0 +1,16 @@
+[package]
+name = "underhook-wasm"
+description = "Zero-glue linear-memory WebAssembly binding for underhook-gateway (Cloudflare Workers, Next.js Edge, Bun, Node)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+underhook-core = { path = "../underhook-core" }
+underhook-gateway = { path = "../underhook-gateway" }

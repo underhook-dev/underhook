@@ -1,0 +1,14 @@
+[package]
+name = "underhook-gateway"
+description = "Sans-I/O HTTP gateway, first-party proxy, route matcher, auth shields, and response shaper over underhook-core."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+base64.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+underhook-core = { path = "../underhook-core" }

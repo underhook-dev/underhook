@@ -1,0 +1,5393 @@
+{
+  "schema_version": 1,
+  "description": "Language-agnostic HTTP RawHttpRequest -> HttpAction conformance corpus for underhook-gateway (Rust, TypeScript WASM, Axum/Tower).",
+  "cases": [
+    {
+      "id": "exempt_exact_path_strips_forged_headers",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "exempt": {
+            "exact": [
+              "/healthz"
+            ]
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/healthz",
+        "peer_ip": "127.0.0.1",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5"
+          ],
+          [
+            "X-Underhook-Conclusion",
+            "allow"
+          ],
+          [
+            "X-Underhook-Debug-Key",
+            "secret"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "exempt",
+        "strip_contains": [
+          "X-Underhook-Conclusion",
+          "X-Underhook-Debug-Key"
+        ]
+      }
+    },
+    {
+      "id": "exempt_method_options",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "exempt_methods": [
+            "OPTIONS"
+          ]
+        }
+      },
+      "request": {
+        "method": "OPTIONS",
+        "raw_path_and_query": "/api/items",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "exempt"
+      }
+    },
+    {
+      "id": "malformed_traversal_overrides_exempt_default_expensive",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "exempt": {
+            "prefixes": [
+              "/public/"
+            ]
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/public/%2e%2e/admin",
+        "overrides": {
+          "exempt": true
+        },
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_tier": "expensive"
+      }
+    },
+    {
+      "id": "malformed_block_403_denies_in_live_mode",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "malformed_tier": "block_403"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/%252e%252e/secret",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403
+      }
+    },
+    {
+      "id": "malformed_block_403_obeys_shadow_mode",
+      "config": {
+        "mode": "shadow",
+        "routes": {
+          "malformed_tier": "block_403"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/%ZZbad",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "deny",
+        "decision_enforced_conclusion": "allow"
+      }
+    },
+    {
+      "id": "first_party_script_get_and_head",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "HEAD",
+        "raw_path_and_query": "/_uh/s.js",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "relay_cloud_sensor"
+      }
+    },
+    {
+      "id": "unconfigured_first_party_returns_404",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": false,
+          "unconfigured_proxy_404": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/_uh/s.js",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "first_party_proxy",
+        "status": 404
+      }
+    },
+    {
+      "id": "first_party_token_post_rejects_get_405_before_body",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/_uh/t",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "first_party_proxy",
+        "status": 405
+      }
+    },
+    {
+      "id": "first_party_token_post_rejects_cross_site_csrf_before_body",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "raw_path_and_query": "/_uh/t",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ],
+          [
+            "Origin",
+            "https://evil.example"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "first_party_proxy",
+        "status": 403
+      }
+    },
+    {
+      "id": "first_party_token_post_rejects_non_json_415_before_body",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "raw_path_and_query": "/_uh/t",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ],
+          [
+            "Origin",
+            "https://example.com"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "same-origin"
+          ],
+          [
+            "Content-Type",
+            "text/plain"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "first_party_proxy",
+        "status": 415
+      }
+    },
+    {
+      "id": "first_party_token_post_returns_read_body_8192_allowing_https_origin_on_443",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "raw_path_and_query": "/_uh/t",
+        "host": "example.com:443",
+        "headers": [
+          [
+            "Origin",
+            "https://example.com"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "same-origin"
+          ],
+          [
+            "Content-Type",
+            "application/json; charset=utf-8"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "relay_cloud_sensor",
+        "max_bytes": 8192
+      }
+    },
+    {
+      "id": "first_party_pow_verify_returns_read_body_2048",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "pow_enabled": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "raw_path_and_query": "/_uh/pow/verify",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ],
+          [
+            "Origin",
+            "https://example.com"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "same-origin"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "read_body",
+        "max_bytes": 2048
+      }
+    },
+    {
+      "id": "first_party_challenge_relays_to_cloud_sensor",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/_uh/c",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "action": "relay_cloud_sensor"
+      }
+    },
+    {
+      "id": "debug_key_enables_cache_guard_and_enrichment_on_forward",
+      "config": {
+        "mode": "shadow",
+        "site": "eu.example.com",
+        "response": {
+          "debug_key": "top-secret-debug-key-123"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/hello",
+        "peer_ip": "198.51.100.10",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ],
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "X-Underhook-Debug-Key",
+            "top-secret-debug-key-123"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "debug_cache_guard": true,
+        "telemetry_site": "eu.example.com",
+        "telemetry_has_ip": true
+      }
+    },
+    {
+      "id": "prefix_only_strips_ip_keeps_ua_in_telemetry",
+      "config": {
+        "mode": "shadow",
+        "privacy_mode": "prefix_only"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/hello",
+        "peer_ip": "198.51.100.42",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ],
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_has_ip": false,
+        "telemetry_has_ua": true
+      }
+    },
+    {
+      "id": "public_peer_ignores_spoofed_cf_headers_by_default",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_proxy_headers": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/hello",
+        "peer_ip": "198.51.100.77",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ],
+          [
+            "CF-Ray",
+            "8abc1234-SJC"
+          ],
+          [
+            "CF-Connecting-IP",
+            "66.249.66.1"
+          ],
+          [
+            "CF-IPASN",
+            "15169"
+          ],
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_client_ip": "198.51.100.77"
+      }
+    },
+    {
+      "id": "blank_only_trusted_proxies_fails_closed_at_runtime",
+      "config": {
+        "mode": "shadow",
+        "proxy": {
+          "trusted_proxies": [
+            "   "
+          ],
+          "trust_proxy_headers": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/hello",
+        "peer_ip": "127.0.0.1",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ],
+          [
+            "X-Forwarded-For",
+            "203.0.113.99"
+          ],
+          [
+            "User-Agent",
+            "curl/8.5"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_client_ip": "127.0.0.1"
+      }
+    },
+    {
+      "id": "plain_http_asgi_exempts_missing_fetch_metadata",
+      "config": {
+        "mode": "live"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/hello",
+        "peer_ip": "198.51.100.12",
+        "is_tls": false,
+        "headers": [
+          [
+            "Host",
+            "staging.internal:8000"
+          ],
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_enforced_conclusion": "allow"
+      }
+    },
+    {
+      "id": "missing_fetch_metadata_blocked_when_is_tls_none_behind_tls_proxy",
+      "config": {
+        "mode": "live"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/items",
+        "peer_ip": "198.51.100.12",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ],
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "*/*"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403
+      }
+    },
+    {
+      "id": "pow_challenge_action_on_spoofed_challenge_when_pow_enabled",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "pow_enabled": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/hello",
+        "peer_ip": "198.51.100.12",
+        "headers": [
+          [
+            "Host",
+            "example.com"
+          ],
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "pow_challenge",
+        "status": 403
+      }
+    },
+    {
+      "id": "static_extension_exempt_css",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "static_extensions": [
+            ".css",
+            ".woff2"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/static/app.css?v=1",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "exempt"
+      }
+    },
+    {
+      "id": "static_extension_with_traversal_not_exempt",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "static_extensions": [
+            ".css"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/static/../secret.css",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_tier": "expensive"
+      }
+    },
+    {
+      "id": "percent_encoded_api_tier_matches_decoded",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "tier_rules": [
+            {
+              "tier": "expensive",
+              "prefixes": [
+                "/api/search"
+              ]
+            },
+            {
+              "tier": "api",
+              "prefixes": [
+                "/api/"
+              ]
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/%73earch?q=x",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_tier": "expensive"
+      }
+    },
+    {
+      "id": "malformed_percent_encoding_forces_expensive",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "exempt": {
+            "prefixes": [
+              "/public/"
+            ]
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/public/%ZZ",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_tier": "expensive"
+      }
+    },
+    {
+      "id": "tier_rule_method_filter_post_expensive",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "tier_rules": [
+            {
+              "tier": "expensive",
+              "prefixes": [
+                "/submit"
+              ],
+              "methods": [
+                "POST"
+              ]
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "POST",
+        "raw_path_and_query": "/submit",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_tier": "expensive"
+      }
+    },
+    {
+      "id": "tier_rule_method_filter_get_falls_back_to_default",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "tier_rules": [
+            {
+              "tier": "expensive",
+              "prefixes": [
+                "/submit"
+              ],
+              "methods": [
+                "POST"
+              ]
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/submit",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_tier": "page"
+      }
+    },
+    {
+      "id": "first_party_interstitial_js_get_200_cacheable",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/_uh/interstitial.js",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "relay_cloud_sensor"
+      }
+    },
+    {
+      "id": "first_party_interstitial_js_head_empty_body",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "HEAD",
+        "raw_path_and_query": "/_uh/interstitial.js",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "relay_cloud_sensor"
+      }
+    },
+    {
+      "id": "first_party_custom_base_path_s_js",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "base_path": "/_bot",
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/_bot/s.js",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "relay_cloud_sensor"
+      }
+    },
+    {
+      "id": "first_party_pow_js_served_when_pow_enabled",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pow_enabled": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/_uh/pow.js",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "first_party_proxy",
+        "status": 200,
+        "header_contains": [
+          "Content-Type",
+          "application/javascript"
+        ]
+      }
+    },
+    {
+      "id": "first_party_pow_js_404_when_pow_disabled_and_unconfigured_404",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pow_enabled": false,
+          "unconfigured_proxy_404": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/_uh/pow.js",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "first_party_proxy",
+        "status": 404
+      }
+    },
+    {
+      "id": "first_party_challenge_get_returns_200_no_store",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/_uh/c",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "relay_cloud_sensor"
+      }
+    },
+    {
+      "id": "first_party_challenge_post_returns_405",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "raw_path_and_query": "/_uh/c",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "first_party_proxy",
+        "status": 405,
+        "header_contains": [
+          "Allow",
+          "GET, HEAD"
+        ]
+      }
+    },
+    {
+      "id": "first_party_token_post_rejects_http_origin_on_tls",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "raw_path_and_query": "/_uh/t",
+        "host": "example.com",
+        "is_tls": true,
+        "headers": [
+          [
+            "Origin",
+            "http://example.com"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "same-origin"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "first_party_proxy",
+        "status": 403,
+        "header_contains": [
+          "X-Underhook-Ref",
+          "uh_ref_"
+        ]
+      }
+    },
+    {
+      "id": "first_party_token_post_rejects_mismatched_origin_host",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "raw_path_and_query": "/_uh/t",
+        "host": "example.com",
+        "is_tls": true,
+        "headers": [
+          [
+            "Origin",
+            "https://evil.example"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "same-origin"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "first_party_proxy",
+        "status": 403
+      }
+    },
+    {
+      "id": "first_party_pow_verify_rejects_get_405",
+      "config": {
+        "mode": "live",
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pow_enabled": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/_uh/pow/verify",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "first_party_proxy",
+        "status": 405
+      }
+    },
+    {
+      "id": "live_pre_html_l3_gate_serves_strict_csp_interstitial",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        }
+      },
+      "intelligence": {
+        "datacenter_cidrs": [
+          "104.248.0.0/16"
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "CF-Connecting-IP",
+            "104.248.10.5"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "l3_interstitial",
+        "status": 403,
+        "header_contains": [
+          "Content-Security-Policy",
+          "default-src 'self'; script-src 'self'"
+        ]
+      }
+    },
+    {
+      "id": "live_pre_html_l3_gate_head_empty_body",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        }
+      },
+      "intelligence": {
+        "datacenter_cidrs": [
+          "104.248.0.0/16"
+        ]
+      },
+      "request": {
+        "method": "HEAD",
+        "raw_path_and_query": "/article/1",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "CF-Connecting-IP",
+            "104.248.10.5"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "l3_interstitial",
+        "status": 403,
+        "body_empty": true
+      }
+    },
+    {
+      "id": "live_pre_html_l3_gate_skipped_when_allow_interstitial_false",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        }
+      },
+      "intelligence": {
+        "datacenter_cidrs": [
+          "104.248.0.0/16"
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1.md",
+        "overrides": {
+          "allow_interstitial": false
+        },
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "CF-Connecting-IP",
+            "104.248.10.5"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_client_kind": "hosting_scraper"
+      }
+    },
+    {
+      "id": "live_pre_html_l3_gate_tampered_cookie_clears_and_blocks_403",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        },
+        "response": {
+          "blocked_format": "auto",
+          "machine_nudge": {
+            "message": "Use /api"
+          }
+        }
+      },
+      "intelligence": {
+        "datacenter_cidrs": [
+          "104.248.0.0/16"
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "CF-Connecting-IP",
+            "104.248.10.5"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ],
+          [
+            "Cookie",
+            "__uh_rt=uh_rt1.tampered.sig"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "header_contains": [
+          "Set-Cookie",
+          "Max-Age=0"
+        ]
+      }
+    },
+    {
+      "id": "shadow_l3_header_stamped_on_request_not_response_with_l3_gate_shadow_reason",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        },
+        "first_party": {
+          "pre_html_l3_gate": false,
+          "shadow_l3_header": "x-underhook-shadow-l3"
+        }
+      },
+      "intelligence": {
+        "datacenter_cidrs": [
+          "104.248.0.0/16"
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "CF-Connecting-IP",
+            "104.248.10.5"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "request_header_contains": [
+          "x-underhook-shadow-l3",
+          "would_challenge"
+        ],
+        "telemetry_reason": "l3_gate_shadow"
+      }
+    },
+    {
+      "id": "shadow_l3_skipped_on_api_json_request",
+      "config": {
+        "mode": "shadow",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        },
+        "first_party": {
+          "pre_html_l3_gate": false,
+          "shadow_l3_header": "x-underhook-shadow-l3"
+        }
+      },
+      "intelligence": {
+        "datacenter_cidrs": [
+          "104.248.0.0/16"
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/items",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "same-origin"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "cors"
+          ],
+          [
+            "CF-Connecting-IP",
+            "104.248.10.5"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_client_kind": "hosting_scraper"
+      }
+    },
+    {
+      "id": "cloudflare_rival_cdn_headers_ignored",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare",
+          "trust_cf_ipasn": false
+        }
+      },
+      "intelligence": {
+        "human_relay_asns": [
+          13335,
+          36183
+        ],
+        "datacenter_cidrs": [
+          "104.248.0.0/16"
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "CF-Connecting-IP",
+            "104.248.10.5"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ],
+          [
+            "CF-IPASN",
+            "13335"
+          ],
+          [
+            "CloudFront-Viewer-ASN",
+            "36183"
+          ],
+          [
+            "X-Amz-Cf-Id",
+            "fake"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_client_kind": "hosting_scraper"
+      }
+    },
+    {
+      "id": "cloudflare_missing_cf_ray_fails_closed_on_client_ip",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare",
+          "require_edge_ray": true
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "66.249.64.0/19",
+            "bot_name": "Googlebot",
+            "bot_category": "Search Engine Crawler"
+          }
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+          ],
+          [
+            "CF-Connecting-IP",
+            "66.249.66.1"
+          ],
+          [
+            "X-Forwarded-For",
+            "66.249.66.1"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_has_ip": false,
+        "decision_client_kind": "program"
+      }
+    },
+    {
+      "id": "cloudflare_valid_cf_ray_verifies_googlebot_cidr",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare",
+          "require_edge_ray": true
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "66.249.64.0/19",
+            "bot_name": "Googlebot",
+            "bot_category": "Search Engine Crawler"
+          }
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+          ],
+          [
+            "CF-Connecting-IP",
+            "66.249.66.1"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_client_kind": "verified_search_primary",
+        "telemetry_client_ip": "66.249.66.1"
+      }
+    },
+    {
+      "id": "spoofed_googlebot_wrong_ip_blocked_in_live_mode",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "66.249.64.0/19",
+            "bot_name": "Googlebot",
+            "bot_category": "Search Engine Crawler"
+          }
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+          ],
+          [
+            "CF-Connecting-IP",
+            "198.51.100.99"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "header_contains": [
+          "X-Robots-Tag",
+          "noindex, nofollow"
+        ]
+      }
+    },
+    {
+      "id": "trusted_proxy_cidr_extracts_client_ip_from_xff",
+      "config": {
+        "mode": "shadow",
+        "proxy": {
+          "trusted_proxies": [
+            "10.0.0.0/8"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs",
+        "peer_ip": "10.0.1.5",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "X-Forwarded-For",
+            "198.51.100.22, 10.0.1.5"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_client_ip": "198.51.100.22"
+      }
+    },
+    {
+      "id": "untrusted_peer_ignores_xff_when_trusted_proxies_configured",
+      "config": {
+        "mode": "shadow",
+        "proxy": {
+          "trusted_proxies": [
+            "10.0.0.0/8"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs",
+        "peer_ip": "198.51.100.77",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "X-Forwarded-For",
+            "203.0.113.1"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_client_ip": "198.51.100.77"
+      }
+    },
+    {
+      "id": "external_bucket_denied_shapes_429_with_retry_after",
+      "config": {
+        "mode": "live",
+        "api_path_prefixes": [
+          "/api"
+        ],
+        "response": {
+          "blocked_format": "auto"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/v1/items",
+        "overrides": {
+          "external_bucket_denied": {
+            "reason": "valkey_per_ip",
+            "retry_after_ms": 4200
+          }
+        },
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 429,
+        "header_contains": [
+          "Retry-After",
+          "5"
+        ]
+      }
+    },
+    {
+      "id": "external_bucket_denied_obeys_shadow_mode",
+      "config": {
+        "mode": "shadow"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/v1/items",
+        "overrides": {
+          "external_bucket_denied": {
+            "reason": "valkey_per_ip",
+            "retry_after_ms": 3000
+          }
+        },
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "throttle",
+        "decision_enforced_conclusion": "allow",
+        "telemetry_reason": "valkey_per_ip"
+      }
+    },
+    {
+      "id": "external_bucket_denied_head_omits_body",
+      "config": {
+        "mode": "live"
+      },
+      "request": {
+        "method": "HEAD",
+        "raw_path_and_query": "/search",
+        "overrides": {
+          "external_bucket_denied": {
+            "reason": "valkey_per_ip",
+            "retry_after_ms": 2000
+          }
+        },
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 429,
+        "body_empty": true
+      }
+    },
+    {
+      "id": "blocked_format_auto_json_for_api_prefix",
+      "config": {
+        "mode": "live",
+        "api_path_prefixes": [
+          "/api"
+        ],
+        "response": {
+          "blocked_format": "auto"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/search",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "header_contains": [
+          "Content-Type",
+          "application/json"
+        ]
+      }
+    },
+    {
+      "id": "blocked_format_auto_text_for_page_without_nudge",
+      "config": {
+        "mode": "live",
+        "response": {
+          "blocked_format": "auto"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/search",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "header_contains": [
+          "Content-Type",
+          "text/plain"
+        ]
+      }
+    },
+    {
+      "id": "blocked_format_auto_html_for_html_nav_with_machine_nudge",
+      "config": {
+        "mode": "live",
+        "response": {
+          "blocked_format": "auto",
+          "machine_nudge": {
+            "message": "Use /developers"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "header_contains": [
+          "Content-Type",
+          "text/html"
+        ]
+      }
+    },
+    {
+      "id": "debug_key_wrong_value_never_enables_cache_guard",
+      "config": {
+        "mode": "shadow",
+        "response": {
+          "debug_key": "debug-key-000000"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "X-Underhook-Debug-Key",
+            "wrong-key"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "debug_cache_guard": false,
+        "strip_contains": [
+          "X-Underhook-Debug-Key"
+        ]
+      }
+    },
+    {
+      "id": "forged_x_underhook_verified_bot_stripped_by_default",
+      "config": {
+        "mode": "shadow",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+          ],
+          [
+            "CF-Connecting-IP",
+            "198.51.100.50"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ],
+          [
+            "X-Underhook-Verified-Bot",
+            "Search Engine Crawler"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "strip_contains": [
+          "X-Underhook-Verified-Bot"
+        ],
+        "decision_client_kind": "program"
+      }
+    },
+    {
+      "id": "trusted_edge_headers_opt_in_verifies_custom_bot_header",
+      "config": {
+        "mode": "shadow",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare",
+          "extra_verified_bot_headers": [
+            "x-custom-verified-bot"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+          ],
+          [
+            "CF-Connecting-IP",
+            "66.249.66.1"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ],
+          [
+            "X-Custom-Verified-Bot",
+            "Search Engine Crawler"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_client_kind": "verified_search_primary"
+      }
+    },
+    {
+      "id": "human_relay_icloud_exempt_from_hosting_scraper",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        }
+      },
+      "intelligence": {
+        "asn_ranges": [
+          {
+            "cidr": "172.224.0.0/15",
+            "asn": 36183,
+            "org_name": "iCloud Private Relay"
+          }
+        ],
+        "human_relay_asns": [
+          36183
+        ],
+        "hosting_asns": [
+          14061
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "CF-Connecting-IP",
+            "172.224.10.2"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_client_kind": "browser_unverified",
+        "decision_conclusion": "allow"
+      }
+    },
+    {
+      "id": "firefox_linux_clean_navigation_allowed",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (X11; Linux x86_64; rv:154.0) Gecko/20100101 Firefox/154.0"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "CF-Connecting-IP",
+            "80.130.10.5"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "request_header_contains": [
+          "X-Underhook-Ref",
+          "uh_ref_"
+        ]
+      }
+    },
+    {
+      "id": "authenticated_override_exempts_strict_tier",
+      "config": {
+        "mode": "live",
+        "exempt_authenticated": true
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/v1/search",
+        "overrides": {
+          "authenticated": true,
+          "tier": "expensive"
+        },
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "telemetry_tier": "expensive"
+      }
+    },
+    {
+      "id": "mode_override_shadow_downgrades_live_gateway",
+      "config": {
+        "mode": "live"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/items",
+        "overrides": {
+          "mode_override": "shadow"
+        },
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "challenge",
+        "decision_enforced_conclusion": "allow"
+      }
+    },
+    {
+      "id": "mode_override_live_upgrades_shadow_gateway",
+      "config": {
+        "mode": "shadow"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/items",
+        "overrides": {
+          "mode_override": "live"
+        },
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403
+      }
+    },
+    {
+      "id": "http2_multiple_cookie_headers_joined_for_token_detection",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true,
+          "edge_provider": "cloudflare"
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        }
+      },
+      "intelligence": {
+        "datacenter_cidrs": [
+          "104.248.0.0/16"
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/h2",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "CF-Connecting-IP",
+            "104.248.10.5"
+          ],
+          [
+            "CF-Ray",
+            "1234-FRA"
+          ],
+          [
+            "cookie",
+            "a=1"
+          ],
+          [
+            "cookie",
+            "__uh_rt=uh_rt1.bad.sig"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "header_contains": [
+          "Set-Cookie",
+          "Max-Age=0"
+        ]
+      }
+    },
+    {
+      "id": "recheck_context_preserves_client_ip_and_debug_auth",
+      "config": {
+        "mode": "shadow",
+        "response": {
+          "debug_key": "debug-key-000000"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/heavy",
+        "overrides": {
+          "tier": "expensive",
+          "recheck_context": {
+            "preserved_headers": [],
+            "client_ip": "198.51.100.44",
+            "debug_authorized": true,
+            "base_tier": "api",
+            "base_cost": 1
+          }
+        },
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "debug_cache_guard": true,
+        "telemetry_tier": "expensive",
+        "telemetry_client_ip": "198.51.100.44"
+      }
+    },
+    {
+      "id": "stale_browser_action_throttle_returns_429_in_live_mode",
+      "config": {
+        "mode": "live",
+        "stale_browser_action": "throttle",
+        "spoofed_allowance": {
+          "per_ip": {
+            "long": {
+              "burst": 1,
+              "refill_per_sec": 0.01
+            },
+            "short": {
+              "burst": 1,
+              "refill_per_sec": 0.01
+            }
+          },
+          "per_network": {
+            "long": {
+              "burst": 1,
+              "refill_per_sec": 0.01
+            },
+            "short": {
+              "burst": 1,
+              "refill_per_sec": 0.01
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "overrides": {
+          "cost": 2
+        }
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 429,
+        "header_contains": [
+          "Retry-After",
+          "60"
+        ]
+      }
+    },
+    {
+      "id": "spoofed_action_throttle_returns_429_on_missing_fetch_metadata",
+      "config": {
+        "mode": "live",
+        "spoofed_action": "throttle",
+        "spoofed_allowance": {
+          "per_ip": {
+            "long": {
+              "burst": 1,
+              "refill_per_sec": 0.01
+            },
+            "short": {
+              "burst": 1,
+              "refill_per_sec": 0.01
+            }
+          },
+          "per_network": {
+            "long": {
+              "burst": 1,
+              "refill_per_sec": 0.01
+            },
+            "short": {
+              "burst": 1,
+              "refill_per_sec": 0.01
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "overrides": {
+          "cost": 2
+        }
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 429,
+        "header_contains": [
+          "Retry-After",
+          "60"
+        ]
+      }
+    },
+    {
+      "id": "policy_overlay_block_enforce_denies_with_403",
+      "config": {
+        "mode": "live",
+        "preset": "publisher"
+      },
+      "intelligence": {
+        "policy_overlay": {
+          "schema_version": 1,
+          "revision": 1,
+          "mode": "enforce",
+          "bot_policies": {
+            "gptbot": "block"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "peer_ip": "203.0.113.10",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.0)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "decision_conclusion": "deny",
+        "decision_enforced_conclusion": "deny",
+        "telemetry_reason": "policy_remote_bot_block"
+      }
+    },
+    {
+      "id": "policy_overlay_block_shadow_on_live_forwards_with_counterfactual",
+      "config": {
+        "mode": "live",
+        "preset": "publisher"
+      },
+      "intelligence": {
+        "policy_overlay": {
+          "schema_version": 1,
+          "revision": 1,
+          "mode": "shadow",
+          "bot_policies": {
+            "gptbot": "block"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "peer_ip": "203.0.113.11",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.0)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_enforced_conclusion": "allow",
+        "telemetry_reason": "policy_remote_bot_block"
+      }
+    },
+    {
+      "id": "policy_overlay_block_overrides_verified_non_primary_search",
+      "config": {
+        "mode": "live",
+        "preset": "publisher"
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "17.0.0.0/8",
+            "bot_name": "Applebot",
+            "bot_category": "Search Engine Crawler"
+          }
+        ],
+        "policy_overlay": {
+          "schema_version": 1,
+          "revision": 1,
+          "mode": "enforce",
+          "bot_policies": {
+            "applebot": "block"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "peer_ip": "17.58.100.1",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Applebot/0.1; +http://www.apple.com/go/applebot)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "decision_conclusion": "deny",
+        "decision_enforced_conclusion": "deny",
+        "telemetry_reason": "policy_remote_bot_block"
+      }
+    },
+    {
+      "id": "policy_overlay_block_cannot_override_verified_googlebot_lock",
+      "config": {
+        "mode": "live",
+        "preset": "publisher"
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "66.249.64.0/19",
+            "bot_name": "Googlebot",
+            "bot_category": "Search Engine Crawler"
+          }
+        ],
+        "policy_overlay": {
+          "schema_version": 1,
+          "revision": 1,
+          "mode": "enforce",
+          "bot_policies": {
+            "googlebot": "block"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "peer_ip": "66.249.66.1",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_client_kind": "verified_search_primary",
+        "decision_conclusion": "allow",
+        "decision_enforced_conclusion": "allow"
+      }
+    },
+    {
+      "id": "policy_overlay_block_never_blocks_authenticated_principal",
+      "config": {
+        "mode": "live",
+        "preset": "saas_api"
+      },
+      "intelligence": {
+        "policy_overlay": {
+          "schema_version": 1,
+          "revision": 1,
+          "mode": "enforce",
+          "bot_policies": {
+            "curl": "block"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/api/items",
+        "peer_ip": "203.0.113.12",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "overrides": {
+          "authenticated": true
+        }
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_enforced_conclusion": "allow",
+        "telemetry_reason": "authenticated_exempt"
+      }
+    },
+    {
+      "id": "policy_overlay_allow_never_bypasses_spoofed_imposter",
+      "config": {
+        "mode": "live",
+        "preset": "publisher"
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "20.171.207.0/24",
+            "bot_name": "GPTBot",
+            "bot_category": "AI Crawler"
+          }
+        ],
+        "policy_overlay": {
+          "schema_version": 1,
+          "revision": 1,
+          "mode": "enforce",
+          "bot_policies": {
+            "gptbot": "allow"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "peer_ip": "198.51.100.5",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.0)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "decision_client_kind": "spoofed_browser",
+        "decision_enforced_conclusion": "challenge",
+        "telemetry_reason": "spoofed_verified_bot"
+      }
+    },
+    {
+      "id": "policy_overlay_allow_verified_bot_forwards_and_emits_signal",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "first_party": {
+          "pre_html_l3_gate": true,
+          "token_secret": "test-secret-000000"
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "20.171.207.0/24",
+            "bot_name": "GPTBot",
+            "bot_category": "AI Crawler"
+          }
+        ],
+        "policy_overlay": {
+          "schema_version": 1,
+          "revision": 1,
+          "mode": "enforce",
+          "bot_policies": {
+            "gptbot": "allow"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "peer_ip": "20.171.207.42",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.0)"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_enforced_conclusion": "allow",
+        "telemetry_reason": "policy_remote_bot_allow"
+      }
+    },
+    {
+      "id": "policy_overlay_challenge_enforce_skips_l3_gate_and_challenges",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "first_party": {
+          "pre_html_l3_gate": true,
+          "token_secret": "test-secret-000000"
+        }
+      },
+      "intelligence": {
+        "datacenter_cidrs": [
+          "198.51.100.0/24"
+        ],
+        "policy_overlay": {
+          "schema_version": 1,
+          "revision": 1,
+          "mode": "enforce",
+          "bot_policies": {
+            "bytespider": "challenge"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "peer_ip": "198.51.100.20",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Bytespider)"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "decision_conclusion": "challenge",
+        "decision_enforced_conclusion": "challenge",
+        "telemetry_reason": "policy_remote_bot_challenge"
+      }
+    },
+    {
+      "id": "policy_overlay_headless_chrome_blocks_client_hints_leak",
+      "config": {
+        "mode": "live",
+        "preset": "saas_api"
+      },
+      "intelligence": {
+        "policy_overlay": {
+          "schema_version": 1,
+          "revision": 1,
+          "mode": "enforce",
+          "bot_policies": {
+            "headless-chrome": "block"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/article/1",
+        "peer_ip": "203.0.113.15",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          ],
+          [
+            "Sec-CH-UA",
+            "\"HeadlessChrome\";v=\"155\""
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "decision_conclusion": "deny",
+        "decision_enforced_conclusion": "deny",
+        "telemetry_reason": "policy_remote_bot_block"
+      }
+    },
+    {
+      "id": "policy_overlay_rate_limit_never_loosens_expensive_tier",
+      "config": {
+        "mode": "live",
+        "preset": "ecommerce"
+      },
+      "intelligence": {
+        "policy_overlay": {
+          "schema_version": 1,
+          "revision": 1,
+          "mode": "enforce",
+          "bot_policies": {
+            "curl": "rate_limit"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/search?q=test",
+        "peer_ip": "203.0.113.16",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "overrides": {
+          "tier": "expensive",
+          "cost": 5
+        }
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 429,
+        "decision_conclusion": "throttle",
+        "decision_enforced_conclusion": "throttle",
+        "telemetry_reason": "policy_remote_bot_rate_limit"
+      }
+    },
+    {
+      "id": "sitemap_verified_googlebot_cidr_allowed",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_engines_only",
+          "status": 404
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "66.249.64.0/19",
+            "bot_name": "Googlebot",
+            "bot_category": "Search Engine Crawler"
+          }
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "peer_ip": "66.249.66.12",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_client_kind": "verified_search_primary",
+        "decision_status_override_absent": true
+      }
+    },
+    {
+      "id": "sitemap_verified_bingbot_edge_allowed",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "proxy": {
+          "trust_edge_headers": true,
+          "trusted_edge_headers": [
+            "x-underhook-verified-bot"
+          ]
+        },
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap-core.xml",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36"
+          ],
+          [
+            "CF-Ray",
+            "8a1b2c3d4e5f-SJC"
+          ],
+          [
+            "CF-Connecting-IP",
+            "40.77.167.5"
+          ],
+          [
+            "X-Underhook-Verified-Bot",
+            "Search Engine Crawler"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_client_kind": "verified_search_primary",
+        "decision_status_override_absent": true
+      }
+    },
+    {
+      "id": "sitemap_oai_searchbot_cidr_denied_in_search_engines_only",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "20.42.10.176/28",
+            "bot_name": "OAI-SearchBot",
+            "bot_category": "AI Assistant"
+          }
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "peer_ip": "20.42.10.180",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "decision_conclusion": "deny",
+        "decision_enforced_conclusion": "deny",
+        "decision_status_override_absent": true,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_oai_searchbot_cidr_allowed_in_search_and_ai_search",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_and_ai_search"
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "20.42.10.176/28",
+            "bot_name": "OAI-SearchBot",
+            "bot_category": "AI Assistant"
+          }
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "peer_ip": "20.42.10.180",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_status_override_absent": true
+      }
+    },
+    {
+      "id": "sitemap_oai_searchbot_edge_ai_search_crawler_allowed_in_ai_mode",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "proxy": {
+          "trust_edge_headers": true,
+          "trusted_edge_headers": [
+            "x-underhook-verified-bot"
+          ]
+        },
+        "sitemap_protection": {
+          "mode": "search_and_ai_search"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot"
+          ],
+          [
+            "CF-Ray",
+            "8a1b2c3d4e5f-SJC"
+          ],
+          [
+            "CF-Connecting-IP",
+            "20.42.10.180"
+          ],
+          [
+            "X-Underhook-Verified-Bot",
+            "AI Search Crawler"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_status_override_absent": true
+      }
+    },
+    {
+      "id": "sitemap_oai_searchbot_edge_ai_search_crawler_denied_in_search_only",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "proxy": {
+          "trust_edge_headers": true,
+          "trusted_edge_headers": [
+            "x-underhook-verified-bot"
+          ]
+        },
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot"
+          ],
+          [
+            "CF-Ray",
+            "8a1b2c3d4e5f-SJC"
+          ],
+          [
+            "CF-Connecting-IP",
+            "20.42.10.180"
+          ],
+          [
+            "X-Underhook-Verified-Bot",
+            "AI Search Crawler"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "decision_conclusion": "deny",
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_oai_searchbot_edge_search_engine_crawler_denied_in_search_only",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "proxy": {
+          "trust_edge_headers": true,
+          "trusted_edge_headers": [
+            "x-underhook-verified-bot"
+          ]
+        },
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot"
+          ],
+          [
+            "CF-Ray",
+            "8a1b2c3d4e5f-SJC"
+          ],
+          [
+            "CF-Connecting-IP",
+            "20.42.10.180"
+          ],
+          [
+            "X-Underhook-Verified-Bot",
+            "Search Engine Crawler"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "decision_conclusion": "deny",
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_oai_searchbot_edge_search_engine_crawler_allowed_in_ai_mode",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "proxy": {
+          "trust_edge_headers": true,
+          "trusted_edge_headers": [
+            "x-underhook-verified-bot"
+          ]
+        },
+        "sitemap_protection": {
+          "mode": "search_and_ai_search"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot"
+          ],
+          [
+            "CF-Ray",
+            "8a1b2c3d4e5f-SJC"
+          ],
+          [
+            "CF-Connecting-IP",
+            "20.42.10.180"
+          ],
+          [
+            "X-Underhook-Verified-Bot",
+            "Search Engine Crawler"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_status_override_absent": true
+      }
+    },
+    {
+      "id": "sitemap_chatgpt_user_edge_ai_assistant_denied_in_search_only",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "proxy": {
+          "trust_edge_headers": true,
+          "trusted_edge_headers": [
+            "x-underhook-verified-bot"
+          ]
+        },
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap/0.xml",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"
+          ],
+          [
+            "CF-Ray",
+            "8a1b2c3d4e5f-SJC"
+          ],
+          [
+            "CF-Connecting-IP",
+            "23.98.142.180"
+          ],
+          [
+            "X-Underhook-Verified-Bot",
+            "AI Assistant"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_chatgpt_user_edge_ai_assistant_allowed_in_ai_mode",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "proxy": {
+          "trust_edge_headers": true,
+          "trusted_edge_headers": [
+            "x-underhook-verified-bot"
+          ]
+        },
+        "sitemap_protection": {
+          "mode": "search_and_ai_search"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap/0.xml",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"
+          ],
+          [
+            "CF-Ray",
+            "8a1b2c3d4e5f-SJC"
+          ],
+          [
+            "CF-Connecting-IP",
+            "23.98.142.180"
+          ],
+          [
+            "X-Underhook-Verified-Bot",
+            "AI Assistant"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_status_override_absent": true
+      }
+    },
+    {
+      "id": "sitemap_gptbot_cidr_denied_in_search_and_ai_search",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_and_ai_search"
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "52.230.152.0/24",
+            "bot_name": "GPTBot",
+            "bot_category": "AI Crawler"
+          }
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "peer_ip": "52.230.152.10",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_uncatalogued_cidr_spoofing_oai_searchbot_denied",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_and_ai_search"
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "198.51.100.0/24",
+            "bot_name": "PartnerWebhook",
+            "bot_category": "Webhooks"
+          }
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "peer_ip": "198.51.100.77",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_legacy_boolean_verified_bot_denied",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "proxy": {
+          "trust_edge_headers": true,
+          "trusted_edge_headers": [
+            "x-underhook-verified-bot"
+          ]
+        },
+        "sitemap_protection": {
+          "mode": "search_and_ai_search"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Googlebot/2.1)"
+          ],
+          [
+            "CF-Ray",
+            "8a1b2c3d4e5f-SJC"
+          ],
+          [
+            "CF-Connecting-IP",
+            "198.51.100.20"
+          ],
+          [
+            "X-Underhook-Verified-Bot",
+            "true"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_edge_ai_crawler_applebot_without_cidr_denied",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "proxy": {
+          "trust_edge_headers": true,
+          "trusted_edge_headers": [
+            "x-underhook-verified-bot"
+          ]
+        },
+        "sitemap_protection": {
+          "mode": "search_and_ai_search"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)"
+          ],
+          [
+            "CF-Ray",
+            "8a1b2c3d4e5f-SJC"
+          ],
+          [
+            "CF-Connecting-IP",
+            "198.51.100.21"
+          ],
+          [
+            "X-Underhook-Verified-Bot",
+            "AI Crawler"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_spoofed_googlebot_non_official_ip_denied",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_and_ai_search"
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "66.249.64.0/19",
+            "bot_name": "Googlebot",
+            "bot_category": "Search Engine Crawler"
+          }
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "peer_ip": "203.0.113.55",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; Googlebot/2.1)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_clean_human_browser_stealth_404_anti_oracle",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_engines_only",
+          "status": 404
+        },
+        "response": {
+          "machine_nudge": {
+            "docs_url": "https://example.com/developers",
+            "mcp_url": "https://example.com/mcp"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "peer_ip": "198.51.100.5",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 404,
+        "headers_contain": [
+          [
+            "cache-control",
+            "no-store"
+          ],
+          [
+            "x-underhook-ref",
+            "uh_ref_"
+          ],
+          [
+            "x-robots-tag",
+            "noindex, nofollow"
+          ],
+          [
+            "x-content-type-options",
+            "nosniff"
+          ]
+        ],
+        "body_not_contains": [
+          "sitemap",
+          "uh_ref_",
+          "docs_url",
+          "access denied",
+          "/developers",
+          "/mcp"
+        ],
+        "decision_conclusion": "deny",
+        "decision_enforced_conclusion": "deny",
+        "decision_status_override": 404,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_percent_encoded_single",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/%73itemap.xml",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_percent_encoded_triple",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/%252573itemap.xml",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_whatwg_encoded_slash_dotdot",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/a%2fb/%2e%2e/sitemap.xml",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_whatwg_matrix_param_dotdot",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/a%2fb/;v=1/%2e%2e/sitemap.xml",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_whatwg_backslash_dotdot",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/a%2fb\\%2e%2e\\sitemap.xml",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_whatwg_multi_hop_interleaved",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/a%2fb/%2e%2e/b%252fc/%252e%252e/sitemap.xml",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_whatwg_dir_probe_wildcard",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap/a%2fb/%2e%2e",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_literal_asterisk_in_path",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap-*1.xml",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_uppercase_path",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/SITEMAP.XML",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_trailing_slash",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml/",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_matrix_param",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml;v=1",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_nul_byte_truncation",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml%00.png",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_directory_dot_probe",
+      "config": {
+        "mode": "live",
+        "sitemap_protection": {
+          "mode": "search_engines_only"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap/.",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_evasion_head_overrides_exempt_methods_and_static_ext",
+      "config": {
+        "mode": "live",
+        "routes": {
+          "exempt_methods": [
+            "HEAD"
+          ],
+          "static_extensions": [
+            ".xml"
+          ]
+        },
+        "sitemap_protection": {
+          "mode": "search_engines_only",
+          "status": 404
+        }
+      },
+      "request": {
+        "method": "HEAD",
+        "raw_path_and_query": "/sitemap.xml",
+        "peer_ip": "198.51.100.30",
+        "headers": [
+          [
+            "User-Agent",
+            "curl/8.5.0"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 404,
+        "body_empty": true,
+        "decision_status_override": 404,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "sitemap_zero_fp_blog_post",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_engines_only",
+          "status": 404
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/blog/how-to-build-a-sitemap",
+        "peer_ip": "198.51.100.5",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_status_override_absent": true
+      }
+    },
+    {
+      "id": "sitemap_zero_fp_human_html_sitemap_no_slash",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_engines_only",
+          "status": 404
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap",
+        "peer_ip": "198.51.100.5",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_status_override_absent": true
+      }
+    },
+    {
+      "id": "sitemap_zero_fp_absolute_url_query_redirect",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_engines_only",
+          "status": 404
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "https://example.com?redirect=/sitemap.xml",
+        "peer_ip": "198.51.100.5",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_status_override_absent": true
+      }
+    },
+    {
+      "id": "sitemap_shadow_mode_status_404_forwards_with_override",
+      "config": {
+        "mode": "shadow",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_engines_only",
+          "status": 404
+        }
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/sitemap.xml",
+        "peer_ip": "198.51.100.5",
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "deny",
+        "decision_enforced_conclusion": "allow",
+        "decision_status_override": 404,
+        "telemetry_reason": "policy_sitemap_protection"
+      }
+    },
+    {
+      "id": "forged_browser_ua_typo_live_mode_challenges_as_spoofed_browser",
+      "config": {
+        "mode": "live",
+        "preset": "publisher"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/guide",
+        "peer_ip": "198.51.100.42",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Linux; Android 14; SM-G892A Bulid/NRD90M) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Moblie Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "decision_conclusion": "challenge",
+        "decision_enforced_conclusion": "challenge",
+        "decision_client_kind": "spoofed_browser",
+        "decision_traffic_category": "evasive_bot",
+        "telemetry_reason": "forged_browser_ua_typo"
+      }
+    },
+    {
+      "id": "forged_browser_ua_typo_negative_contact_url_path_stays_program",
+      "config": {
+        "mode": "live",
+        "preset": "publisher"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/guide",
+        "peer_ip": "198.51.100.43",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; AcmeBot/1.0; +https://example.com/bulid/bot)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_enforced_conclusion": "allow",
+        "decision_client_kind": "program",
+        "decision_traffic_category": "utility_bot"
+      }
+    },
+    {
+      "id": "taxonomy_opencode_user_classifies_as_ai_assistant",
+      "config": {
+        "mode": "live",
+        "preset": "publisher"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs/reference",
+        "peer_ip": "198.51.100.44",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OpenCode-User/1.0; +https://opencode.ai"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_enforced_conclusion": "allow",
+        "decision_bot_name": "OpenCode-User",
+        "decision_traffic_category": "ai_assistant"
+      }
+    },
+    {
+      "id": "taxonomy_keenablebot_classifies_as_ai_assistant",
+      "config": {
+        "mode": "live",
+        "preset": "publisher"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/docs/reference",
+        "peer_ip": "198.51.100.45",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; KeenableBot/1.0; +https://keenable.ai/bot)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_enforced_conclusion": "allow",
+        "decision_bot_name": "KeenableBot",
+        "decision_traffic_category": "ai_assistant"
+      }
+    },
+    {
+      "id": "taxonomy_seranking_backlinks_bot_classifies_as_utility_bot",
+      "config": {
+        "mode": "live",
+        "preset": "publisher"
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/guide",
+        "peer_ip": "198.51.100.46",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (compatible; SERankingBacklinksBot/1.0; +https://seranking.com/backlinks-bot.html)"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef"
+      },
+      "expect": {
+        "action": "forward",
+        "decision_conclusion": "allow",
+        "decision_enforced_conclusion": "allow",
+        "decision_bot_name": "SERankingBacklinksBot",
+        "decision_traffic_category": "utility_bot"
+      }
+    },
+    {
+      "id": "live_pre_html_l3_gate_blocks_non_protective_subthreshold_datacenter_token",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        }
+      },
+      "intelligence": {
+        "hosting_asns": [
+          14061
+        ],
+        "proxy_seller_asns": [
+          398781
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/l3-gate-check",
+        "host": "example.com",
+        "peer_ip": "138.197.43.15",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "Cookie",
+            "__uh_rt=uh_rt1.eyJ2IjoxLCJpYXQiOjE3NjAwMDAwMDAsImV4cCI6MTc2MDAwMDkwMCwiZnBfaGFzaCI6ImRlYjNkMmU3MDRmNGY0MjEiLCJsM19yaXNrIjoxOCwidWFfaGFzaCI6ImMyZDdlYjBkOTllMmUxYWIiLCJuZXRfaGFzaCI6Ijc3YzY1MTQ4MGQ0YTg4YzciLCJjbGVhbl9icm93c2VyX3Byb29mIjpmYWxzZSwiaGFzX21pbl9maWVsZHMiOnRydWV9.rTzY8FY6lE8wMgX1dXXqHr64-5KmoPMqbmVY_ah7TrY"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "runtime": {
+          "asn": 14061
+        }
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "header_contains": [
+          "Set-Cookie",
+          "Max-Age=0"
+        ],
+        "telemetry_reason": "l3_gate_invalid_token",
+        "telemetry_conclusion": "deny",
+        "telemetry_enforced_conclusion": "deny"
+      }
+    },
+    {
+      "id": "live_pre_html_l3_gate_allows_protective_clean_human_on_datacenter_vpn",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        }
+      },
+      "intelligence": {
+        "hosting_asns": [
+          14061
+        ],
+        "proxy_seller_asns": [
+          398781
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/l3-gate-check",
+        "host": "example.com",
+        "peer_ip": "138.197.43.91",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:151.0) Gecko/20100101 Firefox/151.0"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "Cookie",
+            "__uh_rt=uh_rt1.eyJ2IjoxLCJpYXQiOjE3NjAwMDAwMDAsImV4cCI6MTc2MDAwMDkwMCwiZnBfaGFzaCI6ImM4YTJkOGY3N2IxMDQ3OTEiLCJsM19yaXNrIjowLCJ1YV9oYXNoIjoiZmRhZGFlN2Y4Y2ZjYWRjMCIsIm5ldF9oYXNoIjoiNzdjNjUxNDgwZDRhODhjNyIsImNsZWFuX2Jyb3dzZXJfcHJvb2YiOnRydWUsImhhc19taW5fZmllbGRzIjp0cnVlfQ.Sl-pywszXqVmKdT9l56gvqlnbItOrfNOez8hDo-r9w4"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "runtime": {
+          "asn": 14061
+        }
+      },
+      "expect": {
+        "action": "forward",
+        "decision_client_kind": "browser_verified",
+        "decision_enforced_conclusion": "allow"
+      }
+    },
+    {
+      "id": "live_pre_html_l3_gate_preserves_residential_subthreshold_under_challenge_l3_policy",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        }
+      },
+      "intelligence": {
+        "hosting_asns": [
+          14061
+        ],
+        "proxy_seller_asns": [
+          398781
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/l3-gate-check",
+        "host": "example.com",
+        "peer_ip": "73.155.10.20",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "Cookie",
+            "__uh_rt=uh_rt1.eyJ2IjoxLCJpYXQiOjE3NjAwMDAwMDAsImV4cCI6MTc2MDAwMDkwMCwiZnBfaGFzaCI6ImRlYjNkMmU3MDRmNGY0MjEiLCJsM19yaXNrIjoxOCwidWFfaGFzaCI6ImMyZDdlYjBkOTllMmUxYWIiLCJuZXRfaGFzaCI6IjM4ZmNkN2I5YjAxMmZhYjIiLCJjbGVhbl9icm93c2VyX3Byb29mIjpmYWxzZSwiaGFzX21pbl9maWVsZHMiOnRydWV9.uSkbrWuKJOXp8ZTfVuadmb2L-weNmkjRF3N563uNphI"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "overrides": {
+          "policy_action": "challenge_l3"
+        }
+      },
+      "expect": {
+        "action": "forward",
+        "decision_client_kind": "browser_unverified",
+        "decision_enforced_conclusion": "allow"
+      }
+    },
+    {
+      "id": "live_pre_html_l3_gate_challenges_unverified_proxy_seller_asn",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        }
+      },
+      "intelligence": {
+        "hosting_asns": [
+          14061
+        ],
+        "proxy_seller_asns": [
+          398781
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/l3-gate-check",
+        "host": "example.com",
+        "peer_ip": "198.51.100.10",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "runtime": {
+          "asn": 398781
+        }
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "l3_interstitial",
+        "status": 403,
+        "header_contains": [
+          "Content-Security-Policy",
+          "default-src 'self'; script-src 'self'"
+        ]
+      }
+    },
+    {
+      "id": "live_pre_html_l3_gate_blocks_proxy_seller_with_non_protective_token",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        }
+      },
+      "intelligence": {
+        "hosting_asns": [
+          14061
+        ],
+        "proxy_seller_asns": [
+          398781
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/l3-gate-check",
+        "host": "example.com",
+        "peer_ip": "198.51.100.11",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "Cookie",
+            "__uh_rt=uh_rt1.eyJ2IjoxLCJpYXQiOjE3NjAwMDAwMDAsImV4cCI6MTc2MDAwMDkwMCwiZnBfaGFzaCI6ImRlYjNkMmU3MDRmNGY0MjEiLCJsM19yaXNrIjoxOCwidWFfaGFzaCI6ImMyZDdlYjBkOTllMmUxYWIiLCJuZXRfaGFzaCI6IjllNjMxNWI1NzU0NTI2NDUiLCJjbGVhbl9icm93c2VyX3Byb29mIjpmYWxzZSwiaGFzX21pbl9maWVsZHMiOnRydWV9.-P0wW33d-QGEGiBUD-K63djA4lFEqdN4p29ajHDDTIg"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "runtime": {
+          "asn": 398781
+        }
+      },
+      "expect": {
+        "action": "respond",
+        "kind": "blocked",
+        "status": 403,
+        "header_contains": [
+          "Set-Cookie",
+          "Max-Age=0"
+        ],
+        "telemetry_reason": "l3_gate_invalid_token"
+      }
+    },
+    {
+      "id": "live_pre_html_l3_gate_allows_proxy_seller_with_protective_token_preserving_kind",
+      "config": {
+        "mode": "live",
+        "proxy": {
+          "trust_edge_headers": true
+        },
+        "first_party": {
+          "serve_endpoints": true,
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": true
+        }
+      },
+      "intelligence": {
+        "hosting_asns": [
+          14061
+        ],
+        "proxy_seller_asns": [
+          398781
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/l3-gate-check",
+        "host": "example.com",
+        "peer_ip": "198.51.100.12",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "Cookie",
+            "__uh_rt=uh_rt1.eyJ2IjoxLCJpYXQiOjE3NjAwMDAwMDAsImV4cCI6MTc2MDAwMDkwMCwiZnBfaGFzaCI6IjJmZWZiYjgxMGI3ZDc4YTMiLCJsM19yaXNrIjowLCJ1YV9oYXNoIjoiNTQ4NGQ2MGI0M2JkZTMwNiIsIm5ldF9oYXNoIjoiOWU2MzE1YjU3NTQ1MjY0NSIsImNsZWFuX2Jyb3dzZXJfcHJvb2YiOnRydWUsImhhc19taW5fZmllbGRzIjp0cnVlfQ.e1LyYmIlrAQDRokcubyFDI2DRUyTYN46nfarwntiLMM"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "runtime": {
+          "asn": 398781
+        }
+      },
+      "expect": {
+        "action": "forward",
+        "decision_client_kind": "proxy_seller",
+        "decision_enforced_conclusion": "allow"
+      }
+    },
+    {
+      "id": "shadow_l3_gate_reports_would_deny_counterfactual_when_secret_configured",
+      "config": {
+        "mode": "shadow",
+        "proxy": {
+          "trust_edge_headers": true
+        },
+        "first_party": {
+          "secret": "test-secret-000000",
+          "pre_html_l3_gate": false,
+          "shadow_l3_header": "x-underhook-shadow-l3"
+        }
+      },
+      "intelligence": {
+        "hosting_asns": [
+          14061
+        ],
+        "proxy_seller_asns": [
+          398781
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/l3-gate-check",
+        "host": "example.com",
+        "peer_ip": "138.197.43.15",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "Cookie",
+            "__uh_rt=uh_rt1.eyJ2IjoxLCJpYXQiOjE3NjAwMDAwMDAsImV4cCI6MTc2MDAwMDkwMCwiZnBfaGFzaCI6ImRlYjNkMmU3MDRmNGY0MjEiLCJsM19yaXNrIjoxOCwidWFfaGFzaCI6ImMyZDdlYjBkOTllMmUxYWIiLCJuZXRfaGFzaCI6Ijc3YzY1MTQ4MGQ0YTg4YzciLCJjbGVhbl9icm93c2VyX3Byb29mIjpmYWxzZSwiaGFzX21pbl9maWVsZHMiOnRydWV9.rTzY8FY6lE8wMgX1dXXqHr64-5KmoPMqbmVY_ah7TrY"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "runtime": {
+          "asn": 14061
+        }
+      },
+      "expect": {
+        "action": "forward",
+        "request_header_contains": [
+          "x-underhook-shadow-l3",
+          "would_deny"
+        ],
+        "telemetry_conclusion": "deny",
+        "telemetry_enforced_conclusion": "allow",
+        "telemetry_reasons": [
+          "l3_gate_shadow",
+          "l3_gate_invalid_token"
+        ]
+      }
+    },
+    {
+      "id": "shadow_l3_gate_ignores_opaque_cookie_when_secret_unconfigured",
+      "config": {
+        "mode": "shadow",
+        "proxy": {
+          "trust_edge_headers": true
+        },
+        "first_party": {
+          "pre_html_l3_gate": false,
+          "shadow_l3_header": "x-underhook-shadow-l3"
+        }
+      },
+      "intelligence": {
+        "hosting_asns": [
+          14061
+        ],
+        "proxy_seller_asns": [
+          398781
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "raw_path_and_query": "/articles/l3-gate-check",
+        "host": "example.com",
+        "peer_ip": "138.197.43.15",
+        "is_tls": true,
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+          ],
+          [
+            "Accept",
+            "text/html,application/xhtml+xml"
+          ],
+          [
+            "Accept-Language",
+            "en-US,en;q=0.9"
+          ],
+          [
+            "Sec-Fetch-Site",
+            "none"
+          ],
+          [
+            "Sec-Fetch-Mode",
+            "navigate"
+          ],
+          [
+            "Sec-Fetch-Dest",
+            "document"
+          ],
+          [
+            "Cookie",
+            "__uh_rt=uh_rt1.eyJ2IjoxLCJpYXQiOjE3NjAwMDAwMDAsImV4cCI6MTc2MDAwMDkwMCwiZnBfaGFzaCI6ImRlYjNkMmU3MDRmNGY0MjEiLCJsM19yaXNrIjoxOCwidWFfaGFzaCI6ImMyZDdlYjBkOTllMmUxYWIiLCJuZXRfaGFzaCI6Ijc3YzY1MTQ4MGQ0YTg4YzciLCJjbGVhbl9icm93c2VyX3Byb29mIjpmYWxzZSwiaGFzX21pbl9maWVsZHMiOnRydWV9.rTzY8FY6lE8wMgX1dXXqHr64-5KmoPMqbmVY_ah7TrY"
+          ]
+        ],
+        "now_ms": 1760000000000,
+        "entropy_hex": "0123456789abcdef0123456789abcdef",
+        "runtime": {
+          "asn": 14061
+        }
+      },
+      "expect": {
+        "action": "forward",
+        "telemetry_conclusion": "allow",
+        "telemetry_enforced_conclusion": "allow"
+      }
+    }
+  ]
+}

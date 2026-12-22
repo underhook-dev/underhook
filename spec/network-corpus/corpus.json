@@ -1,0 +1,415 @@
+{
+  "schema_version": 1,
+  "pinned_date": "2026-12-17",
+  "intelligence": {
+    "bot_cidrs": [
+      { "cidr": "66.249.64.0/19", "bot_name": "Googlebot", "bot_category": "Search Engine Crawler" },
+      { "cidr": "2001:4860:4801:10::/64", "bot_name": "Googlebot", "bot_category": "Search Engine Crawler" },
+      { "cidr": "40.77.167.0/24", "bot_name": "Bingbot", "bot_category": "Search Engine Crawler" },
+      { "cidr": "157.55.39.0/24", "bot_name": "Bingbot", "bot_category": "Search Engine Crawler" },
+      { "cidr": "17.58.96.0/19", "bot_name": "Applebot", "bot_category": "Search Engine Crawler" },
+      { "cidr": "2620:149:a44::/48", "bot_name": "Applebot", "bot_category": "Search Engine Crawler" },
+      { "cidr": "52.142.26.175/32", "bot_name": "DuckDuckBot", "bot_category": "Search Engine Crawler" },
+      { "cidr": "20.191.45.212/32", "bot_name": "DuckDuckBot", "bot_category": "Search Engine Crawler" },
+      { "cidr": "20.15.240.64/28", "bot_name": "OAI-SearchBot", "bot_category": "AI Search" },
+      { "cidr": "23.98.142.176/28", "bot_name": "ChatGPT-User", "bot_category": "AI Assistant" },
+      { "cidr": "20.171.206.0/24", "bot_name": "GPTBot", "bot_category": "AI Crawler" },
+      { "cidr": "160.79.104.0/24", "bot_name": "ClaudeBot", "bot_category": "AI Crawler" },
+      { "cidr": "160.79.105.0/25", "bot_name": "Claude-SearchBot", "bot_category": "AI Search" },
+      { "cidr": "160.79.105.128/25", "bot_name": "Claude-User", "bot_category": "AI Assistant" },
+      { "cidr": "2607:6bc0::/48", "bot_name": "ClaudeBot", "bot_category": "AI Crawler" },
+      { "cidr": "18.97.9.96/29", "bot_name": "PerplexityBot", "bot_category": "AI Search" },
+      { "cidr": "44.208.221.197/32", "bot_name": "Perplexity-User", "bot_category": "AI Assistant" },
+      { "cidr": "52.70.240.171/32", "bot_name": "Amazonbot", "bot_category": "AI Crawler" },
+      { "cidr": "54.158.133.241/32", "bot_name": "Amazonbot", "bot_category": "AI Crawler" },
+      { "cidr": "57.141.0.0/24", "bot_name": "Meta-ExternalAgent", "bot_category": "AI Crawler" },
+      { "cidr": "2a03:2880:f800::/48", "bot_name": "Meta-ExternalAgent", "bot_category": "AI Crawler" },
+      { "cidr": "54.164.115.0/24", "bot_name": "CCBot", "bot_category": "AI Crawler" },
+      { "cidr": "54.36.148.0/24", "bot_name": "AhrefsBot", "bot_category": "Search Engine Optimization" },
+      { "cidr": "194.187.168.0/24", "bot_name": "Qwantbot", "bot_category": "Search Engine Crawler" }
+    ],
+    "asn_ranges": [
+      { "cidr": "172.224.224.0/20", "asn": 36183, "org_name": "Akamai iCloud Private Relay" },
+      { "cidr": "2a02:26f7:b400::/44", "asn": 36183, "org_name": "Akamai iCloud Private Relay" },
+      { "cidr": "104.28.32.0/20", "asn": 13335, "org_name": "Cloudflare WARP and iCloud Private Relay" },
+      { "cidr": "2a09:bac0::/29", "asn": 13335, "org_name": "Cloudflare WARP and iCloud Private Relay" },
+      { "cidr": "146.75.160.0/20", "asn": 54113, "org_name": "Fastly iCloud Private Relay" },
+      { "cidr": "2a04:4e41:1400::/48", "asn": 54113, "org_name": "Fastly iCloud Private Relay" },
+      { "cidr": "66.102.0.0/20", "asn": 15169, "org_name": "Google Chrome Prefetch Proxy" },
+      { "cidr": "2001:4860:4001::/48", "asn": 15169, "org_name": "Google Chrome Prefetch Proxy" },
+      { "cidr": "3.5.140.0/22", "asn": 16509, "org_name": "Amazon AWS EC2" },
+      { "cidr": "52.70.0.0/16", "asn": 16509, "org_name": "Amazon AWS EC2" },
+      { "cidr": "2600:1f18::/32", "asn": 16509, "org_name": "Amazon AWS EC2" },
+      { "cidr": "34.64.0.0/16", "asn": 396982, "org_name": "Google Cloud Compute" },
+      { "cidr": "2600:1900:4000::/40", "asn": 396982, "org_name": "Google Cloud Compute" },
+      { "cidr": "138.197.0.0/16", "asn": 14061, "org_name": "DigitalOcean" },
+      { "cidr": "2604:a880:400::/48", "asn": 14061, "org_name": "DigitalOcean" },
+      { "cidr": "95.216.0.0/16", "asn": 24940, "org_name": "Hetzner Online" },
+      { "cidr": "2a01:4f9::/32", "asn": 24940, "org_name": "Hetzner Online" },
+      { "cidr": "51.75.0.0/16", "asn": 16276, "org_name": "OVH SAS" },
+      { "cidr": "2001:41d0::/32", "asn": 16276, "org_name": "OVH SAS" },
+      { "cidr": "45.32.0.0/16", "asn": 20473, "org_name": "Vultr Holdings" },
+      { "cidr": "2001:19f0::/32", "asn": 20473, "org_name": "Vultr Holdings" },
+      { "cidr": "45.79.0.0/16", "asn": 63949, "org_name": "Linode Akamai Connected Cloud" },
+      { "cidr": "161.97.64.0/18", "asn": 51167, "org_name": "Contabo GmbH" },
+      { "cidr": "43.132.0.0/16", "asn": 132203, "org_name": "Tencent Cloud" },
+      { "cidr": "114.119.0.0/16", "asn": 136907, "org_name": "Huawei Cloud" },
+      { "cidr": "47.88.0.0/16", "asn": 45102, "org_name": "Alibaba Cloud" },
+      { "cidr": "198.23.224.0/22", "asn": 398781, "org_name": "Oculus Proxies" },
+      { "cidr": "73.15.0.0/16", "asn": 7922, "org_name": "Comcast Cable Residential" },
+      { "cidr": "84.132.0.0/16", "asn": 3320, "org_name": "Deutsche Telekom Residential" }
+    ],
+    "hosting_asns": [
+      16509,
+      396982,
+      14061,
+      24940,
+      16276,
+      20473,
+      63949,
+      51167,
+      132203,
+      136907,
+      150436,
+      45102
+    ],
+    "proxy_seller_asns": [
+      398781
+    ],
+    "human_relay_asns": [
+      36183,
+      13335,
+      54113
+    ],
+    "browser_baseline": {
+      "chrome_stable_major": 155,
+      "firefox_stable_major": 151,
+      "max_major_behind": 15
+    }
+  },
+  "human_relays": [
+    {
+      "id": "icloud_private_relay_akamai_v4",
+      "provider": "Apple iCloud Private Relay (Akamai AS36183)",
+      "ip": "172.224.228.42",
+      "expected_asn": 36183,
+      "expect_relay_signal": true,
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15"
+    },
+    {
+      "id": "icloud_private_relay_akamai_v6",
+      "provider": "Apple iCloud Private Relay IPv6 (Akamai AS36183)",
+      "ip": "2a02:26f7:b400:1::42",
+      "expected_asn": 36183,
+      "expect_relay_signal": true,
+      "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1"
+    },
+    {
+      "id": "icloud_private_relay_fastly_v4",
+      "provider": "Apple iCloud Private Relay (Fastly AS54113)",
+      "ip": "146.75.164.19",
+      "expected_asn": 54113,
+      "expect_relay_signal": true,
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15"
+    },
+    {
+      "id": "icloud_private_relay_fastly_v6",
+      "provider": "Apple iCloud Private Relay IPv6 (Fastly AS54113)",
+      "ip": "2a04:4e41:1400:2::19",
+      "expected_asn": 54113,
+      "expect_relay_signal": true,
+      "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1"
+    },
+    {
+      "id": "cloudflare_warp_v4",
+      "provider": "Cloudflare WARP / iCloud Relay (AS13335)",
+      "ip": "104.28.40.77",
+      "expected_asn": 13335,
+      "expect_relay_signal": true,
+      "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+    },
+    {
+      "id": "cloudflare_warp_v6",
+      "provider": "Cloudflare WARP IPv6 (AS13335)",
+      "ip": "2a09:bac5:1234::77",
+      "expected_asn": 13335,
+      "expect_relay_signal": true,
+      "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0"
+    },
+    {
+      "id": "chrome_prefetch_proxy_v4",
+      "provider": "Google Chrome Prefetch Proxy (AS15169)",
+      "ip": "66.102.6.14",
+      "expected_asn": 15169,
+      "expect_relay_signal": false,
+      "ua": "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36"
+    },
+    {
+      "id": "chrome_prefetch_proxy_v6",
+      "provider": "Google Chrome Prefetch Proxy IPv6 (AS15169)",
+      "ip": "2001:4860:4001:800::14",
+      "expected_asn": 15169,
+      "expect_relay_signal": false,
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+    }
+  ],
+  "verified_crawlers": [
+    {
+      "id": "googlebot_v4",
+      "ip": "66.249.66.4",
+      "ua": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      "expected_bot_name": "Googlebot",
+      "expected_client_kind": "verified_search_primary"
+    },
+    {
+      "id": "googlebot_v6",
+      "ip": "2001:4860:4801:10::42",
+      "ua": "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      "expected_bot_name": "Googlebot",
+      "expected_client_kind": "verified_search_primary"
+    },
+    {
+      "id": "bingbot_v4",
+      "ip": "40.77.167.42",
+      "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/155.0.0.0 Safari/537.36",
+      "expected_bot_name": "Bingbot",
+      "expected_client_kind": "verified_search_primary"
+    },
+    {
+      "id": "applebot_v4",
+      "ip": "17.58.100.12",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)",
+      "expected_bot_name": "Applebot",
+      "expected_client_kind": "verified_search"
+    },
+    {
+      "id": "applebot_extended_v6",
+      "ip": "2620:149:a44:10::8",
+      "ua": "Mozilla/5.0 (compatible; Applebot-Extended/0.1; +http://www.apple.com/go/applebot)",
+      "expected_bot_name": "Applebot-Extended",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "duckduckbot_v4",
+      "ip": "52.142.26.175",
+      "ua": "DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)",
+      "expected_bot_name": "DuckDuckBot",
+      "expected_client_kind": "verified_search"
+    },
+    {
+      "id": "oai_searchbot_v4",
+      "ip": "20.15.240.66",
+      "ua": "OAI-SearchBot/1.0; +https://openai.com/searchbot",
+      "expected_bot_name": "OAI-SearchBot",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "chatgpt_user_v4",
+      "ip": "23.98.142.180",
+      "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot",
+      "expected_bot_name": "ChatGPT-User",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "gptbot_v4",
+      "ip": "20.171.206.15",
+      "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)",
+      "expected_bot_name": "GPTBot",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "claudebot_v4",
+      "ip": "160.79.104.22",
+      "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)",
+      "expected_bot_name": "ClaudeBot",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "claude_searchbot_v4",
+      "ip": "160.79.105.12",
+      "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-SearchBot/1.0; +searchbot@anthropic.com)",
+      "expected_bot_name": "Claude-SearchBot",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "claude_user_v4",
+      "ip": "160.79.105.140",
+      "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +claude-user@anthropic.com)",
+      "expected_bot_name": "Claude-User",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "perplexitybot_v4",
+      "ip": "18.97.9.98",
+      "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
+      "expected_bot_name": "PerplexityBot",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "perplexity_user_v4",
+      "ip": "44.208.221.197",
+      "ua": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)",
+      "expected_bot_name": "Perplexity-User",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "amazonbot_on_aws_precedence",
+      "ip": "52.70.240.171",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_1) AppleWebKit/600.2.5 (KHTML, like Gecko) Version/8.0.2 Safari/600.2.5 (Amazonbot/0.1; +https://developer.amazon.com/support/amazonbot)",
+      "expected_bot_name": "Amazonbot",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "meta_externalagent_v4",
+      "ip": "57.141.0.28",
+      "ua": "meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)",
+      "expected_bot_name": "Meta-ExternalAgent",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "meta_externalagent_v6",
+      "ip": "2a03:2880:f800:1::5",
+      "ua": "meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)",
+      "expected_bot_name": "Meta-ExternalAgent",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "ccbot_v4",
+      "ip": "54.164.115.20",
+      "ua": "CCBot/2.0 (https://commoncrawl.org/faq/)",
+      "expected_bot_name": "CCBot",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "ahrefsbot_v4",
+      "ip": "54.36.148.55",
+      "ua": "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)",
+      "expected_bot_name": "AhrefsBot",
+      "expected_client_kind": "verified_crawler"
+    },
+    {
+      "id": "qwantbot_v4",
+      "ip": "194.187.168.12",
+      "ua": "Mozilla/5.0 (compatible; Qwantbot/1.0; +https://help.qwant.com/bot)",
+      "expected_bot_name": "Qwantbot",
+      "expected_client_kind": "verified_search"
+    }
+  ],
+  "imposters": [
+    {
+      "id": "fake_googlebot_from_digitalocean",
+      "ip": "138.197.10.50",
+      "ua": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      "expected_bot_name": "Googlebot"
+    },
+    {
+      "id": "fake_bingbot_from_hetzner",
+      "ip": "95.216.20.88",
+      "ua": "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+      "expected_bot_name": "Bingbot"
+    },
+    {
+      "id": "fake_applebot_from_ovh",
+      "ip": "51.75.14.9",
+      "ua": "Mozilla/5.0 (compatible; Applebot/0.1; +http://www.apple.com/go/applebot)",
+      "expected_bot_name": "Applebot"
+    },
+    {
+      "id": "fake_duckduckbot_from_vultr",
+      "ip": "45.32.12.7",
+      "ua": "DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)",
+      "expected_bot_name": "DuckDuckBot"
+    },
+    {
+      "id": "fake_oai_searchbot_from_aws",
+      "ip": "3.5.140.99",
+      "ua": "OAI-SearchBot/1.0; +https://openai.com/searchbot",
+      "expected_bot_name": "OAI-SearchBot"
+    },
+    {
+      "id": "fake_chatgpt_user_from_gcp",
+      "ip": "34.64.55.12",
+      "ua": "ChatGPT-User/1.0; +https://openai.com/bot",
+      "expected_bot_name": "ChatGPT-User"
+    },
+    {
+      "id": "fake_gptbot_from_residential",
+      "ip": "73.15.99.4",
+      "ua": "GPTBot/1.2; +https://openai.com/gptbot",
+      "expected_bot_name": "GPTBot"
+    },
+    {
+      "id": "fake_claudebot_from_digitalocean",
+      "ip": "138.197.80.12",
+      "ua": "ClaudeBot/1.0; +claudebot@anthropic.com",
+      "expected_bot_name": "ClaudeBot"
+    },
+    {
+      "id": "fake_claude_searchbot_from_hetzner",
+      "ip": "95.216.100.3",
+      "ua": "Claude-SearchBot/1.0; +searchbot@anthropic.com",
+      "expected_bot_name": "Claude-SearchBot"
+    },
+    {
+      "id": "fake_claude_user_from_ovh",
+      "ip": "51.75.99.2",
+      "ua": "Claude-User/1.0; +claude-user@anthropic.com",
+      "expected_bot_name": "Claude-User"
+    },
+    {
+      "id": "fake_perplexitybot_from_vultr",
+      "ip": "45.32.77.11",
+      "ua": "PerplexityBot/1.0; +https://perplexity.ai/perplexitybot",
+      "expected_bot_name": "PerplexityBot"
+    },
+    {
+      "id": "fake_amazonbot_from_other_aws_ip",
+      "ip": "3.5.140.12",
+      "ua": "Amazonbot/0.1; +https://developer.amazon.com/support/amazonbot",
+      "expected_bot_name": "Amazonbot"
+    },
+    {
+      "id": "fake_meta_externalagent_from_hetzner_v6",
+      "ip": "2a01:4f9:c010::9",
+      "ua": "meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)",
+      "expected_bot_name": "Meta-ExternalAgent"
+    },
+    {
+      "id": "fake_ahrefsbot_from_digitalocean",
+      "ip": "138.197.200.4",
+      "ua": "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)",
+      "expected_bot_name": "AhrefsBot"
+    }
+  ],
+  "datacenter_unverified": [
+    { "id": "aws_ec2_v4", "provider": "AWS EC2", "ip": "3.5.140.25", "expected_asn": 16509 },
+    { "id": "aws_ec2_v6", "provider": "AWS EC2 IPv6", "ip": "2600:1f18:100::25", "expected_asn": 16509 },
+    { "id": "gcp_compute_v4", "provider": "GCP Compute", "ip": "34.64.12.44", "expected_asn": 396982 },
+    { "id": "gcp_compute_v6", "provider": "GCP Compute IPv6", "ip": "2600:1900:4000:5::44", "expected_asn": 396982 },
+    { "id": "digitalocean_v4", "provider": "DigitalOcean", "ip": "138.197.42.10", "expected_asn": 14061 },
+    { "id": "digitalocean_v6", "provider": "DigitalOcean IPv6", "ip": "2604:a880:400:d0::10", "expected_asn": 14061 },
+    { "id": "hetzner_v4", "provider": "Hetzner", "ip": "95.216.18.91", "expected_asn": 24940 },
+    { "id": "hetzner_v6", "provider": "Hetzner IPv6", "ip": "2a01:4f9:2a:1::91", "expected_asn": 24940 },
+    { "id": "ovh_v4", "provider": "OVH", "ip": "51.75.22.17", "expected_asn": 16276 },
+    { "id": "ovh_v6", "provider": "OVH IPv6", "ip": "2001:41d0:301::17", "expected_asn": 16276 },
+    { "id": "vultr_v4", "provider": "Vultr", "ip": "45.32.44.8", "expected_asn": 20473 },
+    { "id": "vultr_v6", "provider": "Vultr IPv6", "ip": "2001:19f0:5000::8", "expected_asn": 20473 },
+    { "id": "linode_x4bnet_v4", "provider": "Linode (X4BNet datacenter)", "ip": "45.79.101.6", "expected_asn": 63949 },
+    { "id": "contabo_x4bnet_v4", "provider": "Contabo (X4BNet datacenter)", "ip": "161.97.80.12", "expected_asn": 51167 },
+    { "id": "tencent_cloud_v4", "provider": "Tencent Cloud", "ip": "43.132.4.19", "expected_asn": 132203 },
+    { "id": "huawei_cloud_v4", "provider": "Huawei Cloud", "ip": "114.119.33.5", "expected_asn": 136907 },
+    { "id": "alibaba_cloud_v4", "provider": "Alibaba Cloud", "ip": "47.88.14.6", "expected_asn": 45102 }
+  ],
+  "proxy_sellers": [
+    { "id": "oculus_proxies_v4", "provider": "Oculus Proxies", "ip": "198.23.225.44", "expected_asn": 398781 }
+  ],
+  "verified_vpn_humans": [
+    { "id": "verified_human_on_digitalocean_vpn", "provider": "DigitalOcean Self-Hosted WireGuard", "ip": "138.197.42.99", "expected_asn": 14061 },
+    { "id": "verified_human_on_hetzner_vpn", "provider": "Hetzner Self-Hosted WireGuard", "ip": "95.216.18.99", "expected_asn": 24940 },
+    { "id": "verified_human_on_aws_workspaces", "provider": "AWS WorkSpaces Desktop", "ip": "3.5.140.99", "expected_asn": 16509 }
+  ],
+  "residential_humans": [
+    { "id": "comcast_us_home", "provider": "Comcast Cable", "ip": "73.15.42.10", "expected_asn": 7922 },
+    { "id": "telekom_de_home", "provider": "Deutsche Telekom", "ip": "84.132.19.8", "expected_asn": 3320 }
+  ]
+}

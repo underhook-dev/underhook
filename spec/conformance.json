@@ -1,0 +1,663 @@
+{
+  "schema_version": 1,
+  "description": "Shared cross-language conformance vectors executed identically by Rust (underhook-core) and TypeScript (WASM SDK).",
+  "cases": [
+    {
+      "name": "human-macos-chrome-clean-live",
+      "config": { "mode": "live", "preset": "publisher", "trust_edge_headers": true },
+      "input": {
+        "method": "GET",
+        "path": "/posts/1",
+        "tier": "page",
+        "cost": 1,
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Chromium\";v=\"159\", \"Google Chrome\";v=\"159\"",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "cf-connecting-ip": "198.51.100.10"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "browser_unverified"
+      }
+    },
+    {
+      "name": "privacy-safari-icloud-private-relay-zero-fp",
+      "config": { "mode": "live", "preset": "ecommerce", "trust_edge_headers": true },
+      "input": {
+        "method": "GET",
+        "path": "/checkout",
+        "tier": "page",
+        "cost": 1,
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "cf-connecting-ip": "172.224.226.15",
+          "x-underhook-asn": "54113"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "browser_unverified"
+      }
+    },
+    {
+      "name": "privacy-firefox-rfp-gpc-zero-fp",
+      "config": { "mode": "live", "preset": "ecommerce", "trust_edge_headers": true },
+      "input": {
+        "method": "GET",
+        "path": "/pricing",
+        "tier": "page",
+        "cost": 1,
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; rv:128.0) Gecko/20100101 Firefox/128.0",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-gpc": "1",
+          "cf-connecting-ip": "198.51.100.25"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "browser_unverified"
+      }
+    },
+    {
+      "name": "privacy-brave-shields-zero-fp",
+      "config": { "mode": "live", "preset": "ecommerce", "trust_edge_headers": true },
+      "input": {
+        "method": "GET",
+        "path": "/pricing",
+        "tier": "page",
+        "cost": 1,
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Brave\";v=\"159\", \"Chromium\";v=\"159\"",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-gpc": "1",
+          "cf-connecting-ip": "198.51.100.26"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "browser_unverified"
+      }
+    },
+    {
+      "name": "verified-googlebot-edge-header-allowed",
+      "config": { "mode": "live", "preset": "ecommerce", "trust_edge_headers": true },
+      "input": {
+        "method": "GET",
+        "path": "/sitemap.xml",
+        "tier": "page",
+        "cost": 1,
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+          "cf-ray": "8a1b2c3d4e5f-SJC",
+          "x-underhook-verified-bot": "Search Engine Crawler",
+          "cf-connecting-ip": "66.249.66.1"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "verified_search_primary",
+        "bot_name": "Googlebot"
+      }
+    },
+    {
+      "name": "verified-googlebot-cidr-without-cloudflare",
+      "config": { "mode": "live", "preset": "ecommerce" },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "66.249.64.0/19",
+            "bot_name": "Googlebot",
+            "bot_category": "Search Engine Crawler"
+          }
+        ]
+      },
+      "input": {
+        "method": "GET",
+        "path": "/docs/eu-ai-act",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "66.249.66.12",
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1)"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "verified_search_primary",
+        "bot_name": "Googlebot"
+      }
+    },
+    {
+      "name": "verified-rfc9421-web-bot-auth-agent",
+      "config": { "mode": "live", "preset": "saas_api" },
+      "input": {
+        "method": "POST",
+        "path": "/mcp",
+        "tier": "api",
+        "cost": 1,
+        "client_ip": "203.0.113.44",
+        "now_ms": 1700000000000,
+        "web_bot_auth_agent": "https://agent.openai.com",
+        "headers": {
+          "user-agent": "OpenAI-Agent/1.0"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "verified_agent",
+        "bot_name": "https://agent.openai.com"
+      }
+    },
+    {
+      "name": "spoofed-browser-missing-sec-fetch-challenged-ecommerce",
+      "config": { "mode": "live", "preset": "ecommerce" },
+      "input": {
+        "method": "GET",
+        "path": "/inventory",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "203.0.113.50",
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "conclusion": "challenge",
+        "client_kind": "spoofed_browser"
+      }
+    },
+    {
+      "name": "spoofed-browser-client-hints-platform-mismatch",
+      "config": { "mode": "live", "preset": "ecommerce" },
+      "input": {
+        "method": "GET",
+        "path": "/inventory",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "203.0.113.51",
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Chromium\";v=\"159\"",
+          "sec-ch-ua-platform": "\"Linux\"",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "conclusion": "challenge",
+        "client_kind": "spoofed_browser"
+      }
+    },
+    {
+      "name": "stale-chrome-118-caught-dynamically-live",
+      "config": { "mode": "live", "preset": "ecommerce" },
+      "input": {
+        "method": "GET",
+        "path": "/posts/42",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "203.0.113.52",
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "conclusion": "challenge",
+        "client_kind": "stale_browser"
+      }
+    },
+    {
+      "name": "stale-chrome-118-observed-in-shadow-mode",
+      "config": { "mode": "shadow", "preset": "ecommerce" },
+      "input": {
+        "method": "GET",
+        "path": "/posts/42",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "203.0.113.52",
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "challenge",
+        "client_kind": "stale_browser"
+      }
+    },
+    {
+      "name": "desktop-linux-chrome-stealth-container-challenged-ecommerce",
+      "config": { "mode": "live", "preset": "ecommerce" },
+      "input": {
+        "method": "GET",
+        "path": "/pricing",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "203.0.113.53",
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Chromium\";v=\"159\"",
+          "sec-ch-ua-platform": "\"Linux\"",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "conclusion": "challenge",
+        "client_kind": "browser_unverified"
+      }
+    },
+    {
+      "name": "pure-cloud-asn-browser-ua-classified-hosting-scraper",
+      "config": { "mode": "live", "preset": "publisher", "trust_edge_headers": true },
+      "input": {
+        "method": "GET",
+        "path": "/posts/99",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "43.130.10.5",
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "x-underhook-asn": "132203"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "hosting_scraper"
+      }
+    },
+    {
+      "name": "authenticated-user-exempted",
+      "config": { "mode": "live", "preset": "saas_api" },
+      "input": {
+        "method": "POST",
+        "path": "/api/chat",
+        "tier": "expensive",
+        "cost": 100,
+        "authenticated": true,
+        "principal_id": "user_42",
+        "client_ip": "203.0.113.60",
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "python-httpx/0.28"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "program"
+      }
+    },
+    {
+      "name": "spoofed-headless-chrome-in-sec-ch-ua-clean-residential-ip",
+      "config": { "mode": "live", "preset": "publisher" },
+      "input": {
+        "method": "GET",
+        "path": "/articles/42",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "73.45.12.8",
+        "now_ms": 1700000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Chromium\";v=\"159\", \"Not-A.Brand\";v=\"99\"",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-fetch-dest": "document"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "conclusion": "challenge",
+        "client_kind": "spoofed_browser"
+      }
+    },
+    {
+      "name": "spoofed-contradictory-fetch-metadata-navigate-empty-residential-ip",
+      "config": { "mode": "live", "preset": "publisher" },
+      "input": {
+        "method": "GET",
+        "path": "/articles/43",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "84.112.9.14",
+        "now_ms": 1700000030000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none",
+          "sec-fetch-dest": "empty"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "conclusion": "challenge",
+        "client_kind": "spoofed_browser"
+      }
+    },
+    {
+      "name": "spoofed-invalid-sec-fetch-user-on-cors-residential-ip",
+      "config": { "mode": "live", "preset": "publisher" },
+      "input": {
+        "method": "GET",
+        "path": "/api/items",
+        "tier": "api",
+        "cost": 1,
+        "client_ip": "99.88.14.22",
+        "now_ms": 1700000060000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+          "sec-fetch-mode": "cors",
+          "sec-fetch-site": "same-origin",
+          "sec-fetch-dest": "empty",
+          "sec-fetch-user": "?1"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "conclusion": "challenge",
+        "client_kind": "spoofed_browser"
+      }
+    },
+    {
+      "name": "human-chrome-valid-fetch-metadata-cors-empty-zero-fp",
+      "config": { "mode": "live", "preset": "ecommerce" },
+      "input": {
+        "method": "GET",
+        "path": "/api/items",
+        "tier": "api",
+        "cost": 1,
+        "client_ip": "73.120.4.18",
+        "now_ms": 1700000090000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Chromium\";v=\"159\"",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-mode": "cors",
+          "sec-fetch-site": "same-origin",
+          "sec-fetch-dest": "empty"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "browser_unverified"
+      }
+    },
+    {
+      "name": "sitemap-protection-verified-googlebot-allowed",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_engines_only",
+          "status": 404
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "66.249.64.0/19",
+            "bot_name": "Googlebot",
+            "bot_category": "Search Engine Crawler"
+          }
+        ]
+      },
+      "input": {
+        "method": "GET",
+        "path": "/sitemap.xml",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "66.249.66.12",
+        "now_ms": 1700000100000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "verified_search_primary",
+        "bot_name": "Googlebot"
+      }
+    },
+    {
+      "name": "sitemap-protection-human-stealth-404",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_engines_only",
+          "status": 404
+        }
+      },
+      "input": {
+        "method": "GET",
+        "path": "/sitemap.xml",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "198.51.100.10",
+        "now_ms": 1700000100000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Chromium\";v=\"159\", \"Google Chrome\";v=\"159\"",
+          "sec-ch-ua-platform": "\"macOS\"",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-site": "none"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "conclusion": "deny",
+        "client_kind": "browser_unverified",
+        "status_override": 404
+      }
+    },
+    {
+      "name": "sitemap-protection-oai-searchbot-allowed-in-ai-mode",
+      "config": {
+        "mode": "live",
+        "preset": "publisher",
+        "sitemap_protection": {
+          "mode": "search_and_ai_search",
+          "status": 403
+        }
+      },
+      "intelligence": {
+        "bot_cidrs": [
+          {
+            "cidr": "20.42.10.176/28",
+            "bot_name": "OAI-SearchBot",
+            "bot_category": "AI Assistant"
+          }
+        ]
+      },
+      "input": {
+        "method": "GET",
+        "path": "/sitemap.xml",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "20.42.10.180",
+        "now_ms": 1700000100000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "verified_crawler",
+        "bot_name": "OAI-SearchBot"
+      }
+    },
+    {
+      "name": "forged-browser-ua-typo-challenged-even-with-modern-fetch-headers",
+      "config": {
+        "preset": "publisher",
+        "mode": "live"
+      },
+      "input": {
+        "method": "GET",
+        "path": "/articles/guide",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "198.51.100.42",
+        "now_ms": 1760000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (Linux; Android 14; SM-G892A Bulid/NRD90M) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Moblie Safari/537.36",
+          "sec-fetch-site": "none",
+          "sec-fetch-mode": "navigate",
+          "sec-fetch-dest": "document"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "conclusion": "challenge",
+        "client_kind": "spoofed_browser",
+        "traffic_category": "evasive_bot",
+        "reasons_contain": ["forged_browser_ua_typo"]
+      }
+    },
+    {
+      "name": "forged-browser-ua-typo-negative-contact-url-path-stays-program",
+      "config": {
+        "preset": "publisher",
+        "mode": "live"
+      },
+      "input": {
+        "method": "GET",
+        "path": "/articles/guide",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "198.51.100.43",
+        "now_ms": 1760000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (compatible; AcmeBot/1.0; +https://example.com/bulid/bot)"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "program",
+        "traffic_category": "utility_bot"
+      }
+    },
+    {
+      "name": "taxonomy-opencode-user-ai-assistant",
+      "config": {
+        "preset": "publisher",
+        "mode": "live"
+      },
+      "input": {
+        "method": "GET",
+        "path": "/docs/reference",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "198.51.100.44",
+        "now_ms": 1760000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OpenCode-User/1.0; +https://opencode.ai"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "program",
+        "bot_name": "OpenCode-User",
+        "traffic_category": "ai_assistant"
+      }
+    },
+    {
+      "name": "taxonomy-keenablebot-ai-assistant",
+      "config": {
+        "preset": "publisher",
+        "mode": "live"
+      },
+      "input": {
+        "method": "GET",
+        "path": "/docs/reference",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "198.51.100.45",
+        "now_ms": 1760000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; KeenableBot/1.0; +https://keenable.ai/bot)"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "program",
+        "bot_name": "KeenableBot",
+        "traffic_category": "ai_assistant"
+      }
+    },
+    {
+      "name": "taxonomy-seranking-backlinks-bot-utility",
+      "config": {
+        "preset": "publisher",
+        "mode": "live"
+      },
+      "input": {
+        "method": "GET",
+        "path": "/articles/guide",
+        "tier": "page",
+        "cost": 1,
+        "client_ip": "198.51.100.46",
+        "now_ms": 1760000000000,
+        "headers": {
+          "user-agent": "Mozilla/5.0 (compatible; SERankingBacklinksBot/1.0; +https://seranking.com/backlinks-bot.html)"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "conclusion": "allow",
+        "client_kind": "program",
+        "bot_name": "SERankingBacklinksBot",
+        "traffic_category": "utility_bot"
+      }
+    }
+  ]
+}

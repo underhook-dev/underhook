@@ -1,0 +1,360 @@
+{
+  "schema_version": 1,
+  "description": "Cross-runtime Ed25519 signed feed versioning, key_id rotation, and forward-compatibility conformance vectors.",
+  "cases": [
+    {
+      "id": "v1_legacy_single_key",
+      "description": "Legacy v1 envelope omitting schema_version and key_id verifies under single pinned key",
+      "now_ms": 1700000500000,
+      "public_key_b64": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+      "envelope": {
+        "version": 10,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "4sjMlYuK9mLgxt58oR+DcmN8GbMK3VoGPvVgz2nJfIHuKHdqtRlcxFk9ofBLJlDGfgHyElS+4Lz1pS14/S5LDA=="
+      },
+      "expect": {
+        "ok": true,
+        "version": 10,
+        "key_id": null
+      }
+    },
+    {
+      "id": "v1_legacy_keyring_fallback",
+      "description": "Legacy v1 envelope omitting key_id verifies deterministically under 2-key keyring",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_next": "oJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA=",
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc="
+      },
+      "envelope": {
+        "version": 10,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "4sjMlYuK9mLgxt58oR+DcmN8GbMK3VoGPvVgz2nJfIHuKHdqtRlcxFk9ofBLJlDGfgHyElS+4Lz1pS14/S5LDA=="
+      },
+      "expect": {
+        "ok": true,
+        "version": 10,
+        "key_id": "uhk_primary"
+      }
+    },
+    {
+      "id": "v1_forward_compat_unknown_fields",
+      "description": "v1 envelope with unknown top-level field and unknown additive IntelligenceData fields verifies cleanly",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+        "uhk_next": "oJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA="
+      },
+      "envelope": {
+        "schema_version": 1,
+        "key_id": "uhk_primary",
+        "version": 11,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"],\"ja4_hashes\":[\"t13d1516h2_8daaf6152771_e5627efa2ab1\"],\"disposable_email_domains\":[\"mailinator.example\"],\"signal_weights\":{\"example_future_signal\":10}}",
+        "signature_b64": "LvjDr75xG5aNLizYUj1BtJiAljDnqJB0Lv4X/tF3AFEyeCa+ylqPPdbETQWqNDHg96qwUWiZfZB1ABQLDIqcBg==",
+        "future_envelope_hint": true
+      },
+      "expect": {
+        "ok": true,
+        "version": 11,
+        "key_id": "uhk_primary"
+      }
+    },
+    {
+      "id": "v2_rotated_next_key_in_keyring",
+      "description": "v2 envelope signed by uhk_next verifies under rotated keyring",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+        "uhk_next": "oJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA="
+      },
+      "envelope": {
+        "schema_version": 2,
+        "key_id": "uhk_next",
+        "version": 12,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "aoEXQQIsHgfNgMVDC+yyTGf7U8/RBZRgsyqvhK+f9zdrFDdJgWjRa/3Bh05KebZLvHTBIn5WBD7xDazMBtWwCg=="
+      },
+      "expect": {
+        "ok": true,
+        "version": 12,
+        "key_id": "uhk_next"
+      }
+    },
+    {
+      "id": "v1_unknown_key_id_no_fallback",
+      "description": "v1 envelope with unknown key_id rejects with UnknownKeyId without falling back to other keys",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+        "uhk_next": "oJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA="
+      },
+      "envelope": {
+        "schema_version": 1,
+        "key_id": "uhk_unknown",
+        "version": 10,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "4sjMlYuK9mLgxt58oR+DcmN8GbMK3VoGPvVgz2nJfIHuKHdqtRlcxFk9ofBLJlDGfgHyElS+4Lz1pS14/S5LDA=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "UnknownKeyId"
+      }
+    },
+    {
+      "id": "v2_unknown_key_id_no_fallback",
+      "description": "v2 envelope with unknown key_id rejects with UnknownKeyId without falling back",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+        "uhk_next": "oJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA="
+      },
+      "envelope": {
+        "schema_version": 2,
+        "key_id": "uhk_unknown",
+        "version": 12,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "aoEXQQIsHgfNgMVDC+yyTGf7U8/RBZRgsyqvhK+f9zdrFDdJgWjRa/3Bh05KebZLvHTBIn5WBD7xDazMBtWwCg=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "UnknownKeyId"
+      }
+    },
+    {
+      "id": "schema_version_zero_rejected_before_key_check",
+      "description": "Explicit schema_version 0 rejects with UnsupportedSchemaVersion even with empty keyring",
+      "now_ms": 1700000500000,
+      "public_keys": {},
+      "envelope": {
+        "schema_version": 0,
+        "version": 10,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "4sjMlYuK9mLgxt58oR+DcmN8GbMK3VoGPvVgz2nJfIHuKHdqtRlcxFk9ofBLJlDGfgHyElS+4Lz1pS14/S5LDA=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "UnsupportedSchemaVersion"
+      }
+    },
+    {
+      "id": "schema_version_99_rejected_before_key_check",
+      "description": "Unsupported future schema_version 99 rejects with UnsupportedSchemaVersion",
+      "now_ms": 1700000500000,
+      "public_key_b64": "invalid-b64",
+      "envelope": {
+        "schema_version": 99,
+        "version": 10,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "4sjMlYuK9mLgxt58oR+DcmN8GbMK3VoGPvVgz2nJfIHuKHdqtRlcxFk9ofBLJlDGfgHyElS+4Lz1pS14/S5LDA=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "UnsupportedSchemaVersion"
+      }
+    },
+    {
+      "id": "empty_key_id_malformed",
+      "description": "Explicit empty key_id rejects with MalformedInput without falling back",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc="
+      },
+      "envelope": {
+        "schema_version": 1,
+        "key_id": "",
+        "version": 10,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "4sjMlYuK9mLgxt58oR+DcmN8GbMK3VoGPvVgz2nJfIHuKHdqtRlcxFk9ofBLJlDGfgHyElS+4Lz1pS14/S5LDA=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "MalformedInput"
+      }
+    },
+    {
+      "id": "newline_key_id_malformed",
+      "description": "Newline-injected key_id rejects with MalformedInput",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc="
+      },
+      "envelope": {
+        "schema_version": 1,
+        "key_id": "uhk_a\nb",
+        "version": 10,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "4sjMlYuK9mLgxt58oR+DcmN8GbMK3VoGPvVgz2nJfIHuKHdqtRlcxFk9ofBLJlDGfgHyElS+4Lz1pS14/S5LDA=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "MalformedInput"
+      }
+    },
+    {
+      "id": "v2_missing_key_id_malformed",
+      "description": "v2 envelope missing key_id rejects with MalformedInput",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc="
+      },
+      "envelope": {
+        "schema_version": 2,
+        "version": 12,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "aoEXQQIsHgfNgMVDC+yyTGf7U8/RBZRgsyqvhK+f9zdrFDdJgWjRa/3Bh05KebZLvHTBIn5WBD7xDazMBtWwCg=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "MalformedInput"
+      }
+    },
+    {
+      "id": "v2_tampered_key_id_single_key_signature_mismatch",
+      "description": "Tampered v2 key_id against true signing pubkey fails with SignatureMismatch",
+      "now_ms": 1700000500000,
+      "public_key_b64": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+      "envelope": {
+        "schema_version": 2,
+        "key_id": "uhk_b",
+        "version": 13,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "RYkLIR7l5a2zvnu9/nEUmT12pTQaTHCw05plrD1FyGvAt6WTp2UNIx/8ukFt2Vsn8LZ8qDyebzGUfoLnPk3oBQ=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "SignatureMismatch"
+      }
+    },
+    {
+      "id": "v2_tampered_key_id_same_pubkey_alias_signature_mismatch",
+      "description": "Tampered v2 key_id swapped across two aliases of the SAME pubkey proves cryptographic binding",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_a": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+        "uhk_b": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc="
+      },
+      "envelope": {
+        "schema_version": 2,
+        "key_id": "uhk_b",
+        "version": 13,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "RYkLIR7l5a2zvnu9/nEUmT12pTQaTHCw05plrD1FyGvAt6WTp2UNIx/8ukFt2Vsn8LZ8qDyebzGUfoLnPk3oBQ=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "SignatureMismatch"
+      }
+    },
+    {
+      "id": "v2_downgraded_to_v1_signature_mismatch",
+      "description": "v2 signature replayed with schema_version 1 fails with SignatureMismatch",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+        "uhk_next": "oJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA="
+      },
+      "envelope": {
+        "schema_version": 1,
+        "key_id": "uhk_next",
+        "version": 12,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "aoEXQQIsHgfNgMVDC+yyTGf7U8/RBZRgsyqvhK+f9zdrFDdJgWjRa/3Bh05KebZLvHTBIn5WBD7xDazMBtWwCg=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "SignatureMismatch"
+      }
+    },
+    {
+      "id": "v1_with_key_id_upgraded_to_v2_signature_mismatch",
+      "description": "v1 signature carrying valid key_id replayed with schema_version 2 fails with SignatureMismatch",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+        "uhk_next": "oJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA="
+      },
+      "envelope": {
+        "schema_version": 2,
+        "key_id": "uhk_primary",
+        "version": 11,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"],\"ja4_hashes\":[\"t13d1516h2_8daaf6152771_e5627efa2ab1\"],\"disposable_email_domains\":[\"mailinator.example\"],\"signal_weights\":{\"example_future_signal\":10}}",
+        "signature_b64": "LvjDr75xG5aNLizYUj1BtJiAljDnqJB0Lv4X/tF3AFEyeCa+ylqPPdbETQWqNDHg96qwUWiZfZB1ABQLDIqcBg=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "SignatureMismatch"
+      }
+    },
+    {
+      "id": "empty_keyring_rejected_no_single_key_fallback",
+      "description": "Explicit empty keyring rejects with InvalidPublicKey even when public_key_b64 is supplied",
+      "now_ms": 1700000500000,
+      "public_key_b64": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+      "public_keys": {},
+      "envelope": {
+        "schema_version": 1,
+        "version": 10,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "4sjMlYuK9mLgxt58oR+DcmN8GbMK3VoGPvVgz2nJfIHuKHdqtRlcxFk9ofBLJlDGfgHyElS+4Lz1pS14/S5LDA=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "InvalidPublicKey"
+      }
+    },
+    {
+      "id": "invalid_ed25519_curve_point_in_keyring_step2",
+      "description": "32-byte non-curve-point key in keyring fails Step 2 with InvalidPublicKey before UnknownKeyId",
+      "now_ms": 1700000500000,
+      "public_keys": {
+        "uhk_bad_point": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "uhk_primary": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc="
+      },
+      "envelope": {
+        "schema_version": 1,
+        "key_id": "uhk_unknown",
+        "version": 10,
+        "issued_at_ms": 1700000000000,
+        "expires_at_ms": 1700003600000,
+        "payload_json": "{\"hosting_asns\":[24940],\"datacenter_cidrs\":[\"198.51.100.0/24\"]}",
+        "signature_b64": "4sjMlYuK9mLgxt58oR+DcmN8GbMK3VoGPvVgz2nJfIHuKHdqtRlcxFk9ofBLJlDGfgHyElS+4Lz1pS14/S5LDA=="
+      },
+      "expect": {
+        "ok": false,
+        "error": "InvalidPublicKey"
+      }
+    }
+  ]
+}

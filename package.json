@@ -1,0 +1,68 @@
+{
+  "name": "@underhook/sdk",
+  "version": "0.1.0",
+  "description": "Block AI training crawlers, preview bot rules and rate limit requests locally in your app or Cloudflare Worker.",
+  "keywords": [
+    "bot-defense",
+    "bot-detection",
+    "rate-limiting",
+    "waf",
+    "cloudflare-workers",
+    "nextjs",
+    "hono",
+    "wasm",
+    "security"
+  ],
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "edge-light": "./ts/src/index-edge.ts",
+      "workerd": "./ts/src/index-edge.ts",
+      "default": "./ts/src/index.ts"
+    },
+    "./stores": "./ts/src/stores.ts",
+    "./underhook_wasm.wasm": {
+      "types": "./ts/src/underhook_wasm.d.ts",
+      "default": "./ts/dist/underhook_wasm.wasm"
+    },
+    "./cloudflare": "./ts/src/adapters/cloudflare.ts",
+    "./next": {
+      "edge-light": "./ts/src/adapters/next-edge.ts",
+      "workerd": "./ts/src/adapters/next-edge.ts",
+      "default": "./ts/src/adapters/next-node.ts"
+    },
+    "./hono": {
+      "edge-light": "./ts/src/adapters/hono-edge.ts",
+      "workerd": "./ts/src/adapters/hono-edge.ts",
+      "default": "./ts/src/adapters/hono-node.ts"
+    },
+    "./express": "./ts/src/adapters/express.ts",
+    "./fastify": "./ts/src/adapters/fastify.ts"
+  },
+  "scripts": {
+    "build:wasm": "RUSTFLAGS=\"--remap-path-prefix=$HOME=/cargo --remap-path-prefix=$PWD=/src\" cargo build -p underhook-wasm --target wasm32-unknown-unknown --release && mkdir -p ts/dist && cp target/wasm32-unknown-unknown/release/underhook_wasm.wasm ts/dist/underhook_wasm.wasm && bun run ts/scripts/embed-wasm.ts",
+    "build:pow": "bun run ts/scripts/build-pow.ts",
+    "build:ts": "bun run ts/scripts/build-ts.ts",
+    "build": "bun run build:pow && bun run build:wasm && bun run build:ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test ts/tests"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT OR Apache-2.0",
+  "homepage": "https://underhook.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/underhook-dev/underhook.git"
+  },
+  "bugs": {
+    "url": "https://github.com/underhook-dev/underhook/issues"
+  }
+}
