@@ -16,6 +16,9 @@ try {
     }),
   );
   console.log(pack.id, pack.size, "bytes packed", pack.unpackedSize, "bytes installed");
+  for (const path of ["LICENSE-MIT", "LICENSE-APACHE"]) {
+    if (!pack.files.some((file) => file.path === path)) throw new Error(`Missing ${path} in SDK`);
+  }
   const tarball = join(dir, pack.filename);
   writeFileSync(join(dir, "package.json"), '{"private":true,"type":"module"}');
   run("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", "--offline", tarball]);

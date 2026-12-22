@@ -1,18 +1,29 @@
-# Underhook
+<a href="https://underhook.dev/#crawler-preview"><img width="100%" src="https://raw.githubusercontent.com/underhook-dev/underhook/main/assets/underhook.gif" alt="Underhook blocks ClaudeBot and GPTBot while Claude-SearchBot and OAI-SearchBot pass through. Try a crawler rule."></a>
 
-Block training crawlers like ClaudeBot and GPTBot while keeping search and user-requested fetches separate. Underhook runs in your application or Cloudflare Worker without a Cloud account.
+<p align="center">
+  <a href="https://github.com/underhook-dev/underhook/actions/workflows/ci.yml"><img alt="Rust and TypeScript checks" src="https://github.com/underhook-dev/underhook/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="#license"><img alt="MIT or Apache 2.0" src="https://img.shields.io/badge/license-MIT%20or%20Apache--2.0-001DFF"></a>
+  <a href="https://github.com/underhook-dev/underhook/blob/main/CRAWLERS.md"><img alt="Browse crawler IDs" src="https://img.shields.io/badge/crawlers-directory-001DFF"></a>
+</p>
 
-[Try a rule](https://underhook.dev/#crawler-preview) · [Quick start](https://underhook.dev/docs/guides/quick-start/) · [Crawler directory](https://github.com/underhook-dev/underhook/blob/main/CRAWLERS.md) · [Core vs Cloud](https://underhook.dev/docs/guides/core-vs-cloud/)
+<p align="center">
+  <strong><a href="https://underhook.dev/#crawler-preview">Try a rule</a></strong> ·
+  <a href="https://underhook.dev/docs/guides/quick-start/">Quick start</a> ·
+  <a href="https://underhook.dev/docs/guides/core-vs-cloud/">Core vs Cloud</a> ·
+  <a href="https://github.com/underhook-dev/underhook/blob/main/CONTRIBUTING.md">Add a crawler</a>
+</p>
 
-## Express
+**Underhook** lets you block AI training crawlers without blocking the same company’s search bot. The Rust engine runs locally in your app or Cloudflare Worker. No API key or firewall changes required.
 
-Install a published release or [build from source](#build-from-source).
+## Block training crawlers in Express
+
+[Build from source](#build-from-source) or install a published version from npm.
 
 ```sh
 npm install @underhook/sdk
 ```
 
-Add this middleware before the routes you want to protect.
+Add one middleware call before your routes.
 
 ```js
 import { underhook } from "@underhook/sdk/express";
@@ -26,9 +37,9 @@ app.use(underhook({ block: ["ai-training"] }));
 | Claude-User, Claude-SearchBot | Forward to your app |
 | OAI-SearchBot, Googlebot | Forward to your app |
 
-[Run the examples](https://github.com/underhook-dev/underhook/blob/main/examples/preview.mjs) against the installed SDK. The examples use synthetic requests.
+[Try the examples](https://underhook.dev/#crawler-preview) or [build from source](#build-from-source) to replay the same synthetic requests against the SDK.
 
-This returns HTTP 403 for matching crawlers. To block only two, use `block: ["elevenlabscrawler", "amazonbot"]`. To block ClaudeBot while leaving Claude-User and Claude-SearchBot out of the rule, use `block: ["claudebot"]`.
+Want to block just ClaudeBot? Use `block: ["claudebot"]`. Claude-User and Claude-SearchBot can still reach your app.
 
 Choose from the [crawler directory](https://github.com/underhook-dev/underhook/blob/main/CRAWLERS.md) or import `crawlerIds` from `@underhook/sdk`. A crawler can claim a name without proving its identity. A scraper that hides its identity may evade a name-based rule.
 
@@ -104,4 +115,10 @@ node ts/scripts/verify-package.mjs
 
 The last command packs the SDK and tests it in an empty application. To install that build in your own app, run `node ts/scripts/verify-package.mjs "$PWD/underhook-sdk.tgz"` from this checkout. In your app, run `npm install /absolute/path/to/underhook-sdk.tgz`. The Node entry point embeds the compressed engine. Workers import the standalone WASM file.
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT or Apache-2.0](LICENSE)
+## Contribute
+
+Missing a crawler? [Add a family and a test case](https://github.com/underhook-dev/underhook/blob/main/CONTRIBUTING.md). For security reports, use [private disclosure](https://github.com/underhook-dev/underhook/security/advisories/new).
+
+## License
+
+Choose [MIT](https://github.com/underhook-dev/underhook/blob/main/LICENSE-MIT) or [Apache 2.0](https://github.com/underhook-dev/underhook/blob/main/LICENSE-APACHE).

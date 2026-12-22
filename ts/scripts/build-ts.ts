@@ -137,11 +137,8 @@ for (const file of new Bun.Glob("**/*.d.ts").scanSync({ cwd: typesDir, absolute:
   if (declaration !== withExtensions) writeFileSync(file, withExtensions);
 }
 
-for (const docFile of ["README.md", "CRAWLERS.md", "LICENSE", "LICENSE-MIT", "LICENSE-APACHE"]) {
-  const src = join(PKG_ROOT, docFile);
-  if (existsSync(src)) {
-    copyFileSync(src, join(DIST_DIR, docFile));
-  }
+for (const docFile of ["README.md", "CRAWLERS.md", "LICENSE-MIT", "LICENSE-APACHE"]) {
+  copyFileSync(join(PKG_ROOT, docFile), join(DIST_DIR, docFile));
 }
 
 const rootPkg = JSON.parse(readFileSync(join(PKG_ROOT, "package.json"), "utf8")) as {
