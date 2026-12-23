@@ -3,7 +3,7 @@
 Block AI training crawlers in FastAPI, Starlette or any other ASGI app, without blocking the same company's search bot. The Rust engine runs inside your process, so blocking by name needs no API key and sends nothing anywhere.
 
 ```sh
-pip install underhook
+uv add underhook
 ```
 
 Add the middleware to your app:
@@ -78,6 +78,6 @@ print(decision.allowed)  # False
 
 ## Install notes
 
-Python 3.11 or newer. Wheels cover Linux (glibc and musl) on x86-64 and ARM64, macOS on Intel and Apple silicon, and Windows on x86-64. Elsewhere pip builds from source and needs Rust. Sharing rate limits between processes through Valkey or Redis needs `pip install "underhook[valkey]"`.
+Python 3.11 or newer. Wheels cover Linux (glibc and musl) on x86-64 and ARM64, macOS on Intel and Apple silicon, and Windows on x86-64. Elsewhere it builds from source and needs Rust. Sharing rate limits between processes through Valkey or Redis needs `uv add "underhook[valkey]"`.
 
 Licensed under MIT or Apache 2.0. Source and issues: [underhook-dev/underhook](https://github.com/underhook-dev/underhook).
