@@ -90,7 +90,7 @@ jobs:
         run: |
           set -euo pipefail
           for version in 3.11 3.14; do
-            uv run --no-project --isolated --python "$version" --with dist/*.whl \
+            uv run --no-project --isolated --python "$version" --no-build-package cryptography --with dist/*.whl \
               --with pytest --with pytest-asyncio --with httpx --with starlette --with cryptography --with redis \
               pytest -q -p no:cacheprovider
           done

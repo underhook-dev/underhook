@@ -7,6 +7,7 @@
 use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use std::collections::BTreeMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
 use underhook_core::classify::IntelligenceData;
@@ -21,6 +22,13 @@ fn parse_gateway_config(config_json: Option<&str>) -> PyResult<GatewayConfig> {
             .map_err(|e| PyValueError::new_err(format!("invalid gateway config JSON: {e}"))),
         _ => Ok(GatewayConfig::default()),
     }
+}
+
+/// Run without the GIL. A panic would reach Python as a `BaseException`, which the middleware's
+/// fail-open path does not catch, so it becomes an ordinary error here.
+fn run_engine<T: Send>(py: Python<'_>, work: impl FnOnce() -> PyResult<T> + Send) -> PyResult<T> {
+    py.detach(|| catch_unwind(AssertUnwindSafe(work)))
+        .unwrap_or_else(|_| Err(PyRuntimeError::new_err("the Underhook engine failed")))
 }
 
 fn parse_auth_outcome(outcome: &str) -> PyResult<AuthOutcome> {
@@ -67,7 +75,7 @@ impl NativeGateway {
 
     fn handle_request_json(&self, py: Python<'_>, raw_http_json: &str) -> PyResult<String> {
         let gw = Arc::clone(&self.inner);
-        py.detach(move || {
+        run_engine(py, move || {
             let req: RawHttpRequest = serde_json::from_str(raw_http_json).map_err(|e| {
                 PyValueError::new_err(format!("invalid raw http request JSON: {e}"))
             })?;
@@ -84,7 +92,7 @@ impl NativeGateway {
         outcome_json: &str,
     ) -> PyResult<String> {
         let gw = Arc::clone(&self.inner);
-        py.detach(move || {
+        run_engine(py, move || {
             let req: RawHttpRequest = serde_json::from_str(raw_http_json).map_err(|e| {
                 PyValueError::new_err(format!("invalid raw http request JSON: {e}"))
             })?;
@@ -98,7 +106,7 @@ impl NativeGateway {
 
     fn release_slot(&self, py: Python<'_>, slot_token: u64) -> PyResult<()> {
         let gw = Arc::clone(&self.inner);
-        py.detach(move || {
+        run_engine(py, move || {
             gw.release_slot(slot_token);
             Ok(())
         })
@@ -114,7 +122,7 @@ impl NativeGateway {
         public_keys_json: Option<&str>,
     ) -> PyResult<String> {
         let gw = Arc::clone(&self.inner);
-        py.detach(move || {
+        run_engine(py, move || {
             let envelope: SignedFeedEnvelope = serde_json::from_str(envelope_json)
                 .map_err(|e| PyValueError::new_err(format!("invalid signed feed JSON: {e}")))?;
             let res = if let Some(raw_keys) = public_keys_json {
@@ -132,7 +140,7 @@ impl NativeGateway {
 
     fn load_intelligence_json(&self, py: Python<'_>, intel_json: &str) -> PyResult<()> {
         let gw = Arc::clone(&self.inner);
-        py.detach(move || {
+        run_engine(py, move || {
             let data: IntelligenceData = serde_json::from_str(intel_json)
                 .map_err(|e| PyValueError::new_err(format!("invalid intelligence JSON: {e}")))?;
             gw.load_intelligence(data);
@@ -150,7 +158,7 @@ impl NativeGateway {
         key_check_cost: Option<f64>,
     ) -> PyResult<String> {
         let gw = Arc::clone(&self.inner);
-        py.detach(move || {
+        run_engine(py, move || {
             let headers: Vec<(String, String)> = serde_json::from_str(headers_json)
                 .map_err(|e| PyValueError::new_err(format!("invalid headers JSON: {e}")))?;
             let verdict = gw.check_auth_shield(peer_ip, &headers, now_ms, key_check_cost);
@@ -169,7 +177,7 @@ impl NativeGateway {
     ) -> PyResult<()> {
         let parsed = parse_auth_outcome(outcome)?;
         let gw = Arc::clone(&self.inner);
-        py.detach(move || {
+        run_engine(py, move || {
             gw.record_auth_outcome(shield_key, parsed, now_ms);
             Ok(())
         })
@@ -177,7 +185,7 @@ impl NativeGateway {
 
     fn evaluate_stateless_json(&self, py: Python<'_>, raw_http_json: &str) -> PyResult<String> {
         let gw = Arc::clone(&self.inner);
-        py.detach(move || {
+        run_engine(py, move || {
             let req: RawHttpRequest = serde_json::from_str(raw_http_json).map_err(|e| {
                 PyValueError::new_err(format!("invalid raw http request JSON: {e}"))
             })?;

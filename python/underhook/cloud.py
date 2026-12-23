@@ -22,6 +22,7 @@ from typing import Any, Literal
 from weakref import WeakKeyDictionary
 
 from ._engine import Decision, Underhook
+from ._http import opener
 from ._version import (
     DEFAULT_CLOUD_ENDPOINT,
     DEFAULT_CLOUD_FEED_URL,
@@ -142,7 +143,7 @@ def _sync_http_ex(
         url, data=body, headers=headers, method="POST" if body is not None else "GET"
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             resp_headers = {k.lower(): v for k, v in resp.headers.items()}
             data = b"" if body is not None else resp.read(MAX_FEED_BODY_BYTES + 1)
             if (

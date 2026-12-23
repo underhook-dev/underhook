@@ -12,6 +12,7 @@ import httpx
 import pytest
 from starlette.applications import Starlette
 
+from underhook import CloudEventBatcher, Underhook, UnderhookCloudClient, UnderhookCloudConfig
 from underhook.asgi import UnderhookMiddleware
 
 BROWSER = {
@@ -116,3 +117,17 @@ async def test_without_a_key_or_a_cloud_the_check_is_unavailable(cloud: Any) -> 
     cloud.server_close()
     async with _client(cloud) as client:
         assert (await client.get("/_uh/s.js", headers=BROWSER)).status_code == 502
+
+
+@pytest.mark.asyncio
+async def test_telemetry_and_the_feed_do_not_follow_a_redirect_either(cloud: Any) -> None:
+    base = f"http://127.0.0.1:{cloud.server_port}"
+    cloud.answer = (302, {"location": f"{base}/elsewhere"}, b"")
+    engine = Underhook()
+    batcher = CloudEventBatcher("uhk_test", endpoint=base)
+    batcher.record(engine.protect(headers=BROWSER, client_ip="192.0.2.1"))
+    assert not (await batcher.flush()).ok
+    config = UnderhookCloudConfig("uhk_test", endpoint=base, public_key_b64="unused")
+    assert not await UnderhookCloudClient(config).refresh(engine)
+    paths = [path for path, _, _ in cloud.seen]
+    assert len(paths) == 2 and "/elsewhere" not in paths

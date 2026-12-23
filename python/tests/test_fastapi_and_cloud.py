@@ -901,12 +901,13 @@ async def test_python_sdk_hardening_proxy_xff_split_cookies_fail_open_head_valke
     # 8. CloudEventBatcher._schedule_flush does not spawn unbounded concurrent tasks under burst
     active_sends = 0
     max_concurrent_sends = 0
-    release_send = asyncio.Event()
+    send_started, release_send = asyncio.Event(), asyncio.Event()
 
     async def slow_sender(_url: str, _hdrs: dict[str, str], _body: bytes, _timeout: float) -> int:
         nonlocal active_sends, max_concurrent_sends
         active_sends += 1
         max_concurrent_sends = max(max_concurrent_sends, active_sends)
+        send_started.set()
         await release_send.wait()
         active_sends -= 1
         return 202
@@ -920,13 +921,14 @@ async def test_python_sdk_hardening_proxy_xff_split_cookies_fail_open_head_valke
     sample_dec = engine.protect(headers={"user-agent": ua}, client_ip="198.51.100.1")
     for _ in range(20):
         burst_batcher.record(sample_dec, path="/burst")
-    await asyncio.sleep(0)
+    await asyncio.wait_for(send_started.wait(), timeout=5)
     assert len(burst_batcher._tasks) <= 1, (
         f"expected at most 1 flush task, got {len(burst_batcher._tasks)}"
     )
     assert max_concurrent_sends == 1
     release_send.set()
     await burst_batcher.close()
+    assert max_concurrent_sends == 1
 
 
 @pytest.mark.asyncio

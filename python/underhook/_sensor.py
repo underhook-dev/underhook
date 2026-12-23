@@ -9,6 +9,8 @@ import urllib.request
 from collections.abc import Mapping
 from typing import Any
 
+from ._http import opener
+
 MAX_SENSOR_BODY_BYTES = 2 * 1024 * 1024
 _READ_ERRORS = {
     "too_large": (413, "payload_too_large"),
@@ -35,22 +37,12 @@ def _error(status: int, code: str, ref_id: str) -> dict[str, Any]:
     }
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """The API key must never follow a redirect to another host."""
-
-    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
-        return None
-
-
-_opener = urllib.request.build_opener(_NoRedirect)
-
-
 def _fetch(
     url: str, method: str, headers: dict[str, str], body: bytes | None, timeout: float
 ) -> tuple[int, dict[str, str], str]:
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
-        resp = _opener.open(req, timeout=timeout)
+        resp = opener.open(req, timeout=timeout)
     except urllib.error.HTTPError as err:
         resp = err
     with resp:
