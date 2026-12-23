@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "v*.*.*"
+      # `v1.2.3-py` releases the Python package alone, from ci.yml.
+      - "!v*-py"
 
 permissions:
   contents: read

@@ -507,7 +507,10 @@ export class Underhook {
     if (!apiKey || !hasConfiguredFeedKey(this.cloud)) return { ok: true, skipped: true };
     const fetchFn = this.cloud.fetch ?? globalThis.fetch;
     const feedUrl = resolveFeedEndpoint(this.cloud);
-    const headers = buildCloudHeaders(apiKey, { Accept: "application/json" });
+    const headers = buildCloudHeaders(apiKey, {
+      Accept: "application/json",
+      ...(this.config.mode ? { "X-Underhook-Mode": this.config.mode } : {}),
+    });
     const sentIfNoneMatch = Boolean(
       this.feedState.lastFeedEtag &&
         this.feedState.lastFeedVersion !== undefined &&

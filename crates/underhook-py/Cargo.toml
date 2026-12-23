@@ -1,0 +1,18 @@
+[workspace]
+
+[package]
+name = "underhook-py"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "PyO3 native Python extension for the unified Underhook gateway (rate limiting, concurrency admission control, bot classification, and first-party proxy)."
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py311"] }
+serde_json = "1"
+underhook-core = { path = "../underhook-core" }
+underhook-gateway = { path = "../underhook-gateway" }
