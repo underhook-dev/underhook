@@ -156,6 +156,8 @@ describe("Underhook thin Cloud client (Ed25519 feed sync & telemetry flush)", ()
       cloudFetch: (async (_input: string | URL | Request, init?: RequestInit) => {
         const hdrs = new Headers(init?.headers);
         seenIfNoneMatch.push(hdrs.get("if-none-match"));
+        // The sync is the only sign of life an install without telemetry gives.
+        expect(hdrs.get("x-underhook-mode")).toBe("live");
         stage += 1;
         if (stage === 1) {
           return new Response(JSON.stringify(rev1), {

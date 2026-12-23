@@ -79,11 +79,26 @@ export default {
 
 Deploy the Worker on a route in front of your origin. The Worker makes the decision locally. It needs no firewall API token.
 
+## Python
+
+```sh
+pip install underhook
+```
+
+```python
+from underhook import Underhook, UnderhookMiddleware
+
+guard = Underhook(block=["ai-training"])
+app.add_middleware(UnderhookMiddleware, engine=guard)
+```
+
+This works in FastAPI, Starlette and other ASGI apps. See the [Python README](https://github.com/underhook-dev/underhook/blob/main/python/README.md).
+
 ## Other runtimes
 
 - Import `underhook` from `@underhook/sdk/hono`, `@underhook/sdk/next` or `@underhook/sdk/fastify` for the corresponding middleware. Edge runtimes need the compiled WASM module.
 - Use `createUnderhook` from `@underhook/sdk` to inspect decisions directly. See the [local preview](https://github.com/underhook-dev/underhook/blob/main/examples/preview.mjs).
-- The Rust reverse proxy runs in front of non-JavaScript origins. The JavaScript SDK and proxy share the Rust engine.
+- The Rust reverse proxy runs in front of any other origin. The SDKs and the proxy share the Rust engine.
 
 ## Underhook Core vs Cloud
 
