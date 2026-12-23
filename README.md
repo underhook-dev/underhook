@@ -20,7 +20,7 @@
 [Build from source](#build-from-source) or install a published version from npm.
 
 ```sh
-npm install @underhook/sdk
+bun add @underhook/sdk
 ```
 
 Add one middleware call before your routes.
@@ -82,7 +82,7 @@ Deploy the Worker on a route in front of your origin. The Worker makes the decis
 ## Python
 
 ```sh
-pip install underhook
+uv add underhook
 ```
 
 ```python
